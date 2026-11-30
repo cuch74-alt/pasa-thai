@@ -286,22 +286,36 @@ function letterName(c){ return c.c==="อ" ? "ออ "+c.name : c.c+"อ "+c.nam
 let thVoice=null;
 function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); thVoice = vs.find(v=>/^th(-|_|$)/i.test(v.lang))||null; }catch(e){} }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-let curU=null;
+let curU=null, onlineTTS=true, sayTok=0;
+const AUD = new Audio(); AUD.preload="auto";
+function stopAudio(){ try{AUD.pause();}catch(e){} try{speechSynthesis.cancel();}catch(e){} }
 function say(text, rate){
-  if(!("speechSynthesis" in window)){ toast("La synthèse vocale n'est pas disponible ici"); return; }
+  const t=String(text).replace(/…/g," ").trim(); const tok=++sayTok;
+  if(onlineTTS){
+    let fell=false; const fallback=()=>{ if(fell||tok!==sayTok) return; fell=true; onlineTTS=false; sayLocal(t,rate); };
+    try{
+      try{speechSynthesis.cancel();}catch(e){}
+      AUD.onerror=fallback;
+      AUD.src="https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&ttsspeed="+((rate||0.8)<0.7?"0.3":"0.8")+"&q="+encodeURIComponent(t);
+      const pr=AUD.play(); if(pr&&pr.catch) pr.catch(e=>{ if(e&&e.name==="NotAllowedError"){ toast("Touche encore une fois pour écouter"); } else fallback(); });
+    }catch(e){ fallback(); }
+    return;
+  }
+  sayLocal(t,rate);
+}
+function sayLocal(t, rate){
+  if(!("speechSynthesis" in window)){ toast("Aucune voix disponible sur cet appareil"); return; }
   const go=()=>{
     try{
-      const u = new SpeechSynthesisUtterance(String(text).replace(/…/g," "));
-      u.lang="th-TH"; if(!thVoice) pickVoice(); if(thVoice) u.voice=thVoice; u.rate = rate||0.8;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang="th-TH"; if(!thVoice) pickVoice(); if(thVoice) u.voice=thVoice; u.rate = rate||0.8; u.volume=1;
       u.onerror = e=>{ if(e.error!=="interrupted"&&e.error!=="canceled") toast("Lecture impossible ("+e.error+")"); };
       curU=u; speechSynthesis.speak(u);
       try{ speechSynthesis.resume(); }catch(e){}
     }catch(e){ toast("Lecture impossible"); }
   };
-  try{
-    if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); setTimeout(go,180); } else go();
-  }catch(e){ go(); }
-  if(!thVoice) setTimeout(()=>{ pickVoice(); if(!thVoice && !speechSynthesis.speaking) toast("Ajoute une voix thaïe : Réglages › Accessibilité › Contenu énoncé › Voix"); },900);
+  try{ if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); setTimeout(go,180); } else go(); }catch(e){ go(); }
+  setTimeout(()=>{ if(!thVoice){ pickVoice(); if(!thVoice) toast("Pas de voix thaïe : vérifie aussi que l'iPhone n'est pas en mode silencieux"); } },900);
 }
 
 /* ================= SPEECH: validation ================= */
@@ -311,20 +325,27 @@ function recognize(){
   return new Promise((res,rej)=>{
     if(!SR) return rej(new Error("unsupported"));
     let r; try{ r = new SR(); }catch(e){ return rej(new Error("unsupported")); }
-    r.lang="th-TH"; r.interimResults=false; r.maxAlternatives=5; r.continuous=false;
-    let got=false;
-    r.onresult = e=>{ got=true; const alts=[]; for(const a of e.results[0]) alts.push(a.transcript); res(alts); };
-    r.onerror = e=>rej(new Error(e.error||"error"));
-    r.onend = ()=>{ if(!got) rej(new Error("no-speech")); };
-    try{ r.start(); }catch(e){ rej(e); }
-    setTimeout(()=>{ try{r.stop();}catch(e){} },6000);
+    r.lang="th-TH"; r.interimResults=true; r.maxAlternatives=5; r.continuous=false;
+    let done=false, last=[];
+    const finish=(alts)=>{ if(done) return; done=true; try{r.stop();}catch(e){} res(alts); };
+    r.onresult = e=>{
+      const alts=[]; for(let k=0;k<e.results.length;k++){ const R=e.results[k]; for(let a=0;a<R.length;a++) if(R[a].transcript) alts.push(R[a].transcript); }
+      const joined=Array.from(e.results).map(R=>R[0].transcript).join("");
+      last=[joined,...alts.filter(a=>a!==joined)];
+      if(e.results[e.results.length-1].isFinal) finish(last);
+    };
+    r.onerror = e=>{ if(done) return; if(e.error==="no-speech"&&last.length) return finish(last); done=true; rej(new Error(e.error||"error")); };
+    r.onend = ()=>{ if(done) return; if(last.length) finish(last); else { done=true; rej(new Error("no-speech")); } };
+    stopAudio();
+    try{ r.start(); }catch(e){ done=true; rej(e); }
+    setTimeout(()=>{ try{r.stop();}catch(e){} },7000);
   });
 }
 function micHelp(err){
   const m = err && err.message;
   if(m==="unsupported") return "La reconnaissance vocale n'est pas disponible dans cette vue. Elle fonctionne dans Safari, sur la version de l'app hébergée hors de Claude.";
   if(m==="not-allowed"||m==="service-not-allowed"||m==="audio-capture") return "Le micro est bloqué ici. Dans Claude, la page n'a pas accès au micro. Utilise la version Safari de l'app pour cet exercice.";
-  if(m==="no-speech") return "Je n'ai rien entendu. Appuie, puis parle tout de suite après le signal.";
+  if(m==="no-speech") return "Je n'ai rien entendu. Parle juste après avoir appuyé, près du micro. Si ça persiste, vérifie que la Dictée est activée (Réglages › Général › Clavier) et que le thaï y est ajouté.";
   return "La reconnaissance a échoué ("+esc(m)+"). Réessaie.";
 }
 async function checkSay(target, outEl, btn){
@@ -344,9 +365,10 @@ async function checkSay(target, outEl, btn){
 }
 
 /* ================= PITCH ================= */
-async function recordPitch(seconds){
-  const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const AC = window.AudioContext||window.webkitAudioContext; const ctx = new AC();
+async function recordPitch(seconds, ctx){
+  try{ await ctx.resume(); }catch(e){}
+  const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  try{ await ctx.resume(); }catch(e){}
   const src = ctx.createMediaStreamSource(stream); const an = ctx.createAnalyser(); an.fftSize=2048; src.connect(an);
   const buf = new Float32Array(an.fftSize); const pts=[]; const t0=performance.now();
   await new Promise(done=>{
@@ -356,11 +378,11 @@ async function recordPitch(seconds){
       requestAnimationFrame(tick);
     }; tick();
   });
-  stream.getTracks().forEach(t=>t.stop()); ctx.close();
+  stream.getTracks().forEach(t=>t.stop()); try{ctx.close();}catch(e){}
   return pts;
 }
 function autoCorr(b,sr){
-  let rms=0; for(const x of b) rms+=x*x; rms=Math.sqrt(rms/b.length); if(rms<0.015) return null;
+  let rms=0; for(const x of b) rms+=x*x; rms=Math.sqrt(rms/b.length); if(rms<0.004) return null;
   const minL=Math.floor(sr/450), maxL=Math.floor(sr/70); let best=-1,bl=-1;
   for(let l=minL;l<=maxL;l++){ let s=0; for(let i=0;i<b.length-l;i++) s+=b[i]*b[i+l]; if(s>best){best=s;bl=l;} }
   return bl>0 ? sr/bl : null;
@@ -387,8 +409,10 @@ function pitchSVG(pts, tone){
 }
 async function doPitch(tone, out, btn){
   out.hidden=false; out.innerHTML="<div class='result'>Enregistrement 2 secondes… dis le mot</div>"; if(btn) btn.disabled=true;
-  try{ const pts = await recordPitch(2); out.innerHTML = pitchSVG(pts,tone); logActivity(); }
-  catch(e){ out.innerHTML="<div class='result ko'>"+micHelp({message:"not-allowed"})+"</div>"; }
+  stopAudio();
+  let ctx=null; try{ const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); ctx.resume(); }catch(e){}
+  try{ if(!ctx) throw new Error("noctx"); const pts = await recordPitch(2.5, ctx); out.innerHTML = pitchSVG(pts,tone); logActivity(); }
+  catch(e){ out.innerHTML="<div class='result ko'>"+(e&&e.name==="NotAllowedError"?micHelp({message:"not-allowed"}):"Micro indisponible ("+esc(e&&e.name||e)+").")+"</div>"; }
   finally{ if(btn) btn.disabled=false; }
 }
 /* Panneau prononciation réutilisable */
@@ -517,6 +541,8 @@ const VIEWS = {
    <div class="card"><h2>Rappel quotidien sur iPhone</h2>
     <p class="small">Dans l'app <b>Rappels</b> : nouveau rappel « Leçon de thaï », touche ⓘ, active <b>Date</b> et <b>Heure</b>, choisis <b>Répéter › Tous les jours</b>, et colle le lien de cette app dans <b>URL</b>. La notification t'amène directement ici.</p>
    </div>
+   <div class="card"><h2>Tester le son et le micro</h2><p class="small muted">Si l'écoute ou la vérification ne marchent pas, lance ce test et envoie-moi une capture.</p>
+    <div class="row"><button id="b-diag">Lancer le test</button></div><pre id="diag" class="small" style="white-space:pre-wrap;margin:0" hidden></pre></div>
    <div class="card"><h2>Mes données</h2><p class="small muted">${Store.mode==="cloud"?"Ta progression est sauvegardée sur ton compte Claude.":"Ta progression est sauvegardée sur cet appareil uniquement."}</p>
     <div class="row"><button id="b-restart" class="ghost">Redémarrer le programme aujourd'hui</button></div><p class="small muted" id="restart-msg" hidden></p></div>
   </div>`;
@@ -561,6 +587,20 @@ const BIND = {
   bindSay(v);
  },
  plan(v){
+  $("#b-diag",v).onclick=async()=>{
+    const o=$("#diag",v); o.hidden=false; const L=[];
+    const w=x=>{ L.push(x); o.textContent=L.join("\n"); };
+    w("Mode : "+(navigator.standalone?"icône écran d'accueil":"navigateur")+" · "+navigator.userAgent.replace(/^.*?(iPhone OS [\d_]+|Android [\d.]+|Mac OS X [\d_]+).*$/,"$1"));
+    let vs=[]; try{ vs=speechSynthesis.getVoices(); }catch(e){}
+    w("Voix système : "+vs.length+" · thaïe : "+((vs.find(x=>/^th/i.test(x.lang))||{}).name||"aucune"));
+    w("Reconnaissance vocale : "+(SR?"présente":"absente"));
+    w("Test audio en ligne…");
+    try{ const a=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q="+encodeURIComponent("สวัสดี")); await a.play(); w("Audio en ligne : OK (tu dois entendre « sawatdii »)"); }
+    catch(e){ w("Audio en ligne : échec ("+(e&&e.name)+")"); }
+    w("Test micro 2 s, parle…");
+    try{ const AC=window.AudioContext||window.webkitAudioContext; const ctx=new AC(); ctx.resume(); const pts=await recordPitch(2,ctx); const n=pts.filter(p=>p[1]).length; w("Micro : "+pts.length+" mesures, "+n+" avec voix · état "+ctx.state); }
+    catch(e){ w("Micro : échec ("+(e&&e.name||e)+")"); }
+  };
   $("#b-restart",v).onclick=e=>{
     const b=e.currentTarget, m=$("#restart-msg",v);
     if(b.dataset.armed){ S.start=today0(); Store.save(); render(); toast("Programme redémarré"); return; }
