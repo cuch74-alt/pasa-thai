@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Pasa Thai</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pasa Thai">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=Noto+Sans+Thai+Looped:wght@400;600&display=swap">
+<style>
+/* Layout: one-column phone app, fixed bottom tab bar, cards only for interactive units */
+:root{
+  --bg:#f3f4f8; --surface:#ffffff; --ink:#1b1f3a; --muted:#5d6382; --line:#dfe2ec;
+  --accent:#2f3aa8; --accent-ink:#ffffff; --gold:#e09b12; --gold-soft:#fdf1d6;
+  --good:#1f8a4c; --good-soft:#e2f4ea; --bad:#c23b32; --bad-soft:#fbe7e5;
+  --mid:#6b7280; --high:#2f3aa8; --low:#b4570f;
+  --f-display:"Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, sans-serif;
+  --f-thai:"Noto Sans Thai Looped", "Thonburi", "Sukhumvit Set", sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11132a; --surface:#1b1e3b; --ink:#eceefa; --muted:#a3a8c8; --line:#2d3158;
+  --accent:#8f9bff; --accent-ink:#11132a; --gold:#f2b544; --gold-soft:#3a3020;
+  --good:#5fd08f; --good-soft:#163a28; --bad:#ff8a80; --bad-soft:#40201f;
+  --mid:#a3a8c8; --high:#8f9bff; --low:#f0a35e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11132a; --surface:#1b1e3b; --ink:#eceefa; --muted:#a3a8c8; --line:#2d3158;
+  --accent:#8f9bff; --accent-ink:#11132a; --gold:#f2b544; --gold-soft:#3a3020;
+  --good:#5fd08f; --good-soft:#163a28; --bad:#ff8a80; --bad-soft:#40201f;
+  --mid:#a3a8c8; --high:#8f9bff; --low:#f0a35e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.7rem} h2{font-size:1.25rem} h3{font-size:1.05rem}
+p{margin:0}
+.th{font-family:var(--f-thai)}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.ghost{background:transparent}
+button.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+button.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+label{font-size:.85rem;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;padding-block:6px 14px}
+.brand{white-space:nowrap;font-family:var(--f-display);font-weight:700;font-size:1.15rem}
+.brand span{font-family:var(--f-thai);color:var(--gold);margin-left:6px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:20}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;font-weight:600;color:var(--muted);padding:6px 2px}
+nav.tabs button .g{font-family:var(--f-thai);font-size:1.25rem;line-height:1}
+nav.tabs button[aria-current="page"]{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.pill.mid{color:var(--mid)} .pill.high{color:var(--high)} .pill.low{color:var(--low)}
+.pill.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
+.pill.gold{background:var(--gold-soft);color:var(--gold);border-color:transparent}
+.progress{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.block{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;padding-block:10px;border-top:1px solid var(--line)}
+.block:first-of-type{border-top:0}
+.block .min{font-family:var(--f-display);font-weight:700;font-size:1.05rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.grid-letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.lt{position:relative;aspect-ratio:1;max-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:4px;min-height:0}
+.lt .c{font-family:var(--f-thai);font-size:1.9rem;line-height:1.1}
+.lt .n{font-size:.62rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lt.known::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--good)}
+.lt.obs{opacity:.55}
+.seg{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto}
+.seg button{border:0;flex:1;min-height:38px;padding:6px 10px;white-space:nowrap;background:none;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.big{font-family:var(--f-thai);font-size:5rem;line-height:1.15;text-align:center}
+.tracer{position:fixed;inset:0;z-index:60;background:var(--surface);display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.tr-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tr-area{position:relative;flex:1;min-height:0;border-radius:16px;border:1px dashed var(--line);background:var(--bg);touch-action:none;overflow:hidden}
+.tr-area canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tr-bar{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:8px}
+.trace-wrap{position:relative;width:100%;max-width:360px;aspect-ratio:1;margin:0 auto;border-radius:12px;border:1px dashed var(--line);background:var(--bg);touch-action:none;overflow:hidden}
+.trace-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.sheet{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 40%,transparent);display:flex;align-items:flex-end;justify-content:center;z-index:40}
+.sheet>.panel{background:var(--surface);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.vocab-item{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding-block:10px;border-top:1px solid var(--line);align-items:center}
+.vocab-item .w{font-family:var(--f-thai);font-size:1.3rem}
+.flash{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.flash .w{font-family:var(--f-thai);font-size:2.6rem;line-height:1.2}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices button.right{background:var(--good-soft);color:var(--good);border-color:var(--good)}
+.choices button.wrong{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.notice{background:var(--gold-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.88rem}
+.result{border-radius:12px;padding:10px 12px;font-size:.9rem}
+.result.ok{background:var(--good-soft);color:var(--good)} .result.ko{background:var(--bad-soft);color:var(--bad)}
+.week{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding-block:10px;border-top:1px solid var(--line)}
+.week .wk{font-family:var(--f-display);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots i{width:12px;height:12px;border-radius:4px;background:var(--line)}
+.dots i.done{background:var(--good)} .dots i.today{outline:2px solid var(--gold)}
+svg text{fill:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:600;font-size:.9rem;z-index:50}
+@media (prefers-reduced-motion:no-preference){.sheet>.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style></head><body>
+
+<main id="app">
+  <div class="top"><div class="brand">Pasa Thai<span>ภาษาไทย</span></div><div class="small muted" id="sync">Chargement…</div></div>
+  <div id="view"></div>
+</main>
+<nav class="tabs" id="tabs">
+  <button data-tab="home"><span class="g">๑</span>Aujourd'hui</button>
+  <button data-tab="alpha"><span class="g">ก</span>Alphabet</button>
+  <button data-tab="tones"><span class="g">่้</span>Tons</button>
+  <button data-tab="vocab"><span class="g">คำ</span>Vocabulaire</button>
+  <button data-tab="plan"><span class="g">๘</span>Programme</button>
+</nav>
+<div id="sheet-root"></div>
+
+<script>
+"use strict";
+/* ================= DATA ================= */
+// [lettre, classe, nom thaï, phonétique du nom, sens, son initial, son final, obsolète?]
+const CONS = [
+ ["ก","M","ไก่","gor gài","poulet","g","k"],["จ","M","จาน","jor jaan","assiette","j","t"],["ฎ","M","ชฎา","dor chá-daa","coiffe de danse","d","t"],
+ ["ฏ","M","ปฏัก","dtor bpà-dtàk","aiguillon","dt","t"],["ด","M","เด็ก","dor dèk","enfant","d","t"],["ต","M","เต่า","dtor dtào","tortue","dt","t"],
+ ["บ","M","ใบไม้","bor bai-máai","feuille","b","p"],["ป","M","ปลา","bpor bplaa","poisson","bp","p"],["อ","M","อ่าง","or àang","bassine","(muet)","–"],
+ ["ข","H","ไข่","khǒr khài","œuf","kh","k"],["ฃ","H","ขวด","khǒr khùat","bouteille","kh","k",1],["ฉ","H","ฉิ่ง","chǒr chìng","cymbalettes","ch","–"],
+ ["ฐ","H","ฐาน","thǒr thǎan","piédestal","th","t"],["ถ","H","ถุง","thǒr thǔng","sac","th","t"],["ผ","H","ผึ้ง","phǒr phûeng","abeille","ph","–"],
+ ["ฝ","H","ฝา","fǒr fǎa","couvercle","f","–"],["ศ","H","ศาลา","sǒr sǎa-laa","pavillon","s","t"],["ษ","H","ฤๅษี","sǒr rue-sǐi","ermite","s","t"],
+ ["ส","H","เสือ","sǒr sǔea","tigre","s","t"],["ห","H","หีบ","hǒr hìip","coffre","h","–"],
+ ["ค","L","ควาย","khor khwaai","buffle","kh","k"],["ฅ","L","คน","khor khon","personne","kh","k",1],["ฆ","L","ระฆัง","khor rá-khang","cloche","kh","k"],
+ ["ง","L","งู","ngor nguu","serpent","ng","ng"],["ช","L","ช้าง","chor cháang","éléphant","ch","t"],["ซ","L","โซ่","sor sôo","chaîne","s","t"],
+ ["ฌ","L","เฌอ","chor choe","arbre","ch","–"],["ญ","L","หญิง","yor yǐng","femme","y","n"],["ฑ","L","มณโฑ","thor mon-thoo","Montho (personnage)","th / d","t"],
+ ["ฒ","L","ผู้เฒ่า","thor phûu-thâo","vieillard","th","t"],["ณ","L","เณร","nor neen","novice","n","n"],["ท","L","ทหาร","thor thá-hǎan","soldat","th","t"],
+ ["ธ","L","ธง","thor thong","drapeau","th","t"],["น","L","หนู","nor nǔu","souris","n","n"],["พ","L","พาน","phor phaan","plateau","ph","p"],
+ ["ฟ","L","ฟัน","for fan","dent","f","p"],["ภ","L","สำเภา","phor sǎm-phao","jonque","ph","p"],["ม","L","ม้า","mor máa","cheval","m","m"],
+ ["ย","L","ยักษ์","yor yák","géant","y","i (voyelle)"],["ร","L","เรือ","ror ruea","bateau","r","n"],["ล","L","ลิง","lor ling","singe","l","n"],
+ ["ว","L","แหวน","wor wǎen","bague","w","o (voyelle)"],["ฬ","L","จุฬา","lor jù-laa","cerf-volant","l","n"],["ฮ","L","นกฮูก","hor nók-hûuk","hibou","h","–"]
+].map(a=>({c:a[0],cls:a[1],name:a[2],ph:a[3],fr:a[4],ini:a[5],fin:a[6],obs:!!a[7]}));
+const CLS = {M:{fr:"moyenne",k:"mid"},H:{fr:"haute",k:"high"},L:{fr:"basse",k:"low"}};
+
+// [forme, son, durée, exemple, phonétique, sens]
+const VOWELS = [
+ ["อะ","a","courte","จะ","jà","futur"],["อา","aa","longue","มา","maa","venir"],
+ ["อิ","i","courte","กิน","gin","manger"],["อี","ii","longue","ดี","dii","bien, bon"],
+ ["อึ","ue","courte","ขึ้น","khûen","monter"],["อือ","uue","longue","มือ","muue","main"],
+ ["อุ","u","courte","ดุ","dù","sévère"],["อู","uu","longue","หมู","mǔu","porc"],
+ ["เอะ","e","courte","เตะ","dtè","donner un coup de pied"],["เอ","ee","longue","เท","thee","verser"],
+ ["แอะ","ae","courte","แกะ","gàe","mouton"],["แอ","aae","longue","แม่","mâae","mère"],
+ ["โอะ","o","courte","โต๊ะ","dtó","table"],["โอ","oo","longue","โต","dtoo","grand"],
+ ["เอาะ","or","courte","เกาะ","gòr","île"],["ออ","or","longue","พ่อ","phôr","père"],
+ ["เออะ","oe","courte","เลอะ","lóe","sale"],["เออ","oe","longue","เธอ","thoe","toi, elle"],
+ ["เอีย","ia","longue","เมีย","mia","épouse (familier)"],["เอือ","uea","longue","เสือ","sǔea","tigre"],
+ ["อัว","ua","longue","ตัว","dtua","corps, classificateur"],["อำ","am","courte","น้ำ","náam","eau"],
+ ["ใอ","ai","courte","ใจ","jai","cœur"],["ไอ","ai","courte","ไป","bpai","aller"],["เอา","ao","courte","เขา","khǎo","il, elle"]
+].map(a=>({f:a[0],s:a[1],len:a[2],ex:a[3],ph:a[4],fr:a[5]}));
+
+const TONES = {
+  mid:{fr:"moyen",d:"plat, au milieu de ta voix",curve:[[0,.5],[1,.5]]},
+  low:{fr:"bas",d:"plat et grave, descend un peu",curve:[[0,.4],[1,.22]]},
+  falling:{fr:"descendant",d:"monte puis chute, comme un « non ! » ferme",curve:[[0,.62],[.35,.85],[1,.18]]},
+  high:{fr:"haut",d:"aigu et tendu, monte légèrement",curve:[[0,.62],[1,.88]]},
+  rising:{fr:"montant",d:"descend un peu puis remonte, comme une question « hein ? »",curve:[[0,.35],[.35,.25],[1,.85]]}
+};
+// [mot, phon, sens, classe, vivante?, marque, ton, explication]
+const TONE_EX = [
+ ["มา","maa","venir","L",1,"","mid","Basse + vivante + sans marque → moyen"],
+ ["ไม่","mâi","ne… pas","L",1,"่","falling","Basse + ไม้เอก → descendant"],
+ ["ไม้","máai","bois","L",1,"้","high","Basse + ไม้โท → haut"],
+ ["หมา","mǎa","chien","H",1,"","rising","ห muet rend ม haute. Haute + vivante → montant"],
+ ["ปลา","bplaa","poisson","M",1,"","mid","Moyenne + vivante → moyen"],
+ ["ป่า","bpàa","forêt","M",1,"่","low","Moyenne + ไม้เอก → bas"],
+ ["ป้า","bpâa","tante","M",1,"้","falling","Moyenne + ไม้โท → descendant"],
+ ["ขา","khǎa","jambe","H",1,"","rising","Haute + vivante → montant"],
+ ["ข่า","khàa","galanga","H",1,"่","low","Haute + ไม้เอก → bas"],
+ ["ข้าว","khâao","riz","H",1,"้","falling","Haute + ไม้โท → descendant"],
+ ["ค่า","khâa","valeur, prix","L",1,"่","falling","Basse + ไม้เอก → descendant"],
+ ["ค้า","kháa","commerce","L",1,"้","high","Basse + ไม้โท → haut"],
+ ["กิน","gin","manger","M",1,"","mid","Finale -n = vivante. Moyenne + vivante → moyen"],
+ ["จะ","jà","(futur)","M",0,"","low","Voyelle courte ouverte = morte. Moyenne + morte → bas"],
+ ["เด็ก","dèk","enfant","M",0,"","low","Finale -k = morte. Moyenne + morte → bas"],
+ ["ผัก","phàk","légume","H",0,"","low","Haute + morte → bas"],
+ ["หก","hòk","six","H",0,"","low","Haute + morte → bas"],
+ ["นก","nók","oiseau","L",0,"","high","Basse + morte + voyelle courte → haut"],
+ ["รัก","rák","aimer","L",0,"","high","Basse + morte + voyelle courte → haut"],
+ ["มาก","mâak","beaucoup","L",0,"","falling","Basse + morte + voyelle longue → descendant"],
+ ["ลูก","lûuk","enfant (de qqn)","L",0,"","falling","Basse + morte + voyelle longue → descendant"],
+ ["พ่อ","phôr","père","L",1,"่","falling","Basse + ไม้เอก → descendant"],
+ ["แม่","mâae","mère","L",1,"่","falling","Basse + ไม้เอก → descendant"],
+ ["น้ำ","náam","eau","L",1,"้","high","Basse + ไม้โท → haut"],
+ ["โต๊ะ","dtó","table","M",0,"๊","high","ไม้ตรี (moyennes seulement) → haut"],
+ ["เก๋","gěe","chic","M",1,"๋","rising","ไม้จัตวา (moyennes seulement) → montant"],
+ ["สวย","sǔay","joli","H",1,"","rising","Haute + vivante → montant"],
+ ["สี่","sìi","quatre","H",1,"่","low","Haute + ไม้เอก → bas"],
+ ["ห้า","hâa","cinq","H",1,"้","falling","Haute + ไม้โท → descendant"],
+ ["อยู่","yùu","se trouver","M",1,"่","low","อ muet rend ย moyenne. Moyenne + ไม้เอก → bas"]
+].map(a=>({w:a[0],ph:a[1],fr:a[2],cls:a[3],live:!!a[4],mark:a[5],tone:a[6],why:a[7]}));
+
+const STARTER = [
+ ["สีแดง","sǐi daeng","rouge","Couleurs"],["สีเขียว","sǐi khǐao","vert","Couleurs"],["สีน้ำเงิน","sǐi nám-ngoen","bleu foncé","Couleurs"],
+ ["สีฟ้า","sǐi fáa","bleu clair","Couleurs"],["สีเหลือง","sǐi lǔeang","jaune","Couleurs"],["สีขาว","sǐi khǎao","blanc","Couleurs"],
+ ["สีดำ","sǐi dam","noir","Couleurs"],["สีชมพู","sǐi chom-phuu","rose","Couleurs"],["สีส้ม","sǐi sôm","orange","Couleurs"],
+ ["สีม่วง","sǐi mûang","violet","Couleurs"],["สีน้ำตาล","sǐi nám-dtaan","marron","Couleurs"],["สีเทา","sǐi thao","gris","Couleurs"],
+ ["ข้าว","khâao","riz","Nourriture"],["ข้าวผัด","khâao phàt","riz sauté","Nourriture"],["ไก่","gài","poulet","Nourriture"],
+ ["หมู","mǔu","porc","Nourriture"],["เนื้อ","núea","bœuf","Nourriture"],["กุ้ง","gûng","crevette","Nourriture"],
+ ["ปลา","bplaa","poisson","Nourriture"],["ไข่","khài","œuf","Nourriture"],["ผัก","phàk","légumes","Nourriture"],
+ ["ก๋วยเตี๋ยว","gǔay-dtǐao","soupe de nouilles","Nourriture"],["ส้มตำ","sôm-dtam","salade de papaye","Nourriture"],["ต้มยำ","dtôm-yam","soupe tom yam","Nourriture"],
+ ["เผ็ด","phèt","épicé","Nourriture"],["ไม่เผ็ด","mâi phèt","pas épicé","Nourriture"],["อร่อย","à-ròi","délicieux","Nourriture"],
+ ["หวาน","wǎan","sucré","Nourriture"],["เค็ม","khem","salé","Nourriture"],["เปรี้ยว","bprîao","acide","Nourriture"],
+ ["อิ่ม","ìm","rassasié","Nourriture"],["น้ำแข็ง","náam khǎeng","glaçons","Nourriture"],
+ ["ขอ…หน่อย","khǒr … nòi","je voudrais… s'il te plaît","Phrases"],["เท่าไหร่","thâo-rài","combien ?","Phrases"],
+ ["ไม่เป็นไร","mâi bpen rai","pas de souci","Phrases"],["ขอบคุณครับ","khòrp-khun khráp","merci (homme)","Phrases"],
+ ["อร่อยมาก","à-ròi mâak","très bon","Phrases"],["เช็คบิลครับ","chék bin khráp","l'addition, s'il vous plaît","Phrases"]
+];
+
+// Programme : 8 semaines, 6 jours + bilan du samedi (jour 7 = repos)
+const PLAN = [
+ {t:"Consonnes moyennes",goal:"Les 9 consonnes de classe moyenne et les voyelles longues อา อี อู",letters:"M",vowels:[1,3,7],days:["ก จ ด","ต บ ป","ฎ ฏ อ","Voyelles อา อี อู","Lire : กา ดี ปู ตา","Révision des 9 moyennes","Bilan de la semaine"]},
+ {t:"Consonnes hautes",goal:"Les 11 consonnes hautes et les voyelles courtes",letters:"H",vowels:[0,2,6,4],days:["ข ฉ ถ","ผ ฝ ส","ห ศ ษ ฐ","Voyelles courtes อะ อิ อุ อึ","Lire : ขา ผี สี หู","Révision moyennes + hautes","Bilan de la semaine"]},
+ {t:"Consonnes basses",goal:"Les 24 consonnes basses, en commençant par les plus fréquentes",letters:"L",vowels:[8,9,10,11,12,13],days:["ค ง ช ซ","ท น พ ฟ","ม ย ร ล ว","ฮ ญ ณ ธ ภ","Les rares : ฆ ฌ ฑ ฒ ฬ","Voyelles เอ แอ โอ","Bilan des 44 consonnes"]},
+ {t:"Syllabes vivantes et mortes",goal:"Reconnaître une syllabe vivante ou morte et lire les tons sans marque",days:["Vivante ou morte ?","Finales -m -n -ng -y -w","Finales -k -t -p","Tons sans marque : moyennes","Tons sans marque : hautes et basses","Voyelles composées เอีย เอือ อัว","Bilan de la semaine"]},
+ {t:"Marques de ton",goal:"Les 4 marques de ton et les consonnes muettes ห et อ",days:["ไม้เอก ่","ไม้โท ้","ไม้ตรี ๊ et ไม้จัตวา ๋","ห muet : หมา หนู หลา","อ muet : อยู่ อย่า อยาก","Exercices mélangés","Bilan des tons"]},
+ {t:"Lire la nourriture",goal:"Lire et prononcer les plats et les goûts",deck:"Nourriture",days:["Viandes et poissons","Plats","Goûts","Commander : ขอ…หน่อย","Lire un menu simple","Révision","Bilan de la semaine"]},
+ {t:"Couleurs et phrases",goal:"Couleurs, nombres et phrases du quotidien",deck:"Couleurs",days:["Couleurs 1","Couleurs 2","Chiffres thaïs ๑ ๒ ๓","Phrases utiles","Mots de ta femme de la semaine","Révision","Bilan de la semaine"]},
+ {t:"Lire des phrases",goal:"Lire des phrases courtes en entier, avec les bons tons",days:["Phrases de 3 mots","Phrases de 4 à 5 mots","Questions : ไหม อะไร ที่ไหน","Panneaux et menus","Lecture libre","Grande révision","Bilan final"]}
+];
+
+/* ================= STATE & STORAGE ================= */
+const DEFAULT = ()=>({v:1,showPh:true,start:null,done:{},letters:{},vocab:[],toneStats:{ok:0,n:0},log:{}});
+let S = DEFAULT();
+const Store = {
+  mode:"local", ref:null, timer:null,
+  async init(){
+    try{ const raw = localStorage.getItem("pasathai"); if(raw) S = Object.assign(DEFAULT(), JSON.parse(raw)); }catch(e){}
+    const cl = window.claude;
+    if(cl && cl.use){
+      try{
+        const [db,user] = await Promise.all([cl.use("db"), cl.use("user")]);
+        const id = user ? await user.id() : null;
+        if(db && id){
+          this.ref = db.collection("data/users/"+id).doc("progress");
+          const snap = await Promise.race([this.ref.get(), new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),10000))]);
+          if(snap.exists){ const d = snap.data(); if(d && d.json) S = Object.assign(DEFAULT(), JSON.parse(d.json)); }
+          this.mode="cloud";
+        }
+      }catch(e){ console.warn("db", e); }
+    }
+    if(!S.vocab.length && !S.seeded){ seedVocab(); }
+    setSync();
+  },
+  save(){
+    try{ localStorage.setItem("pasathai", JSON.stringify(S)); }catch(e){}
+    if(this.ref){
+      clearTimeout(this.timer);
+      this.timer = setTimeout(async()=>{
+        try{ await this.ref.set({json:JSON.stringify(S), at:Date.now()}); setSync(); }
+        catch(e){ document.getElementById("sync").textContent="Non synchronisé"; }
+      },800);
+    }
+  }
+};
+function setSync(){ document.getElementById("sync").textContent = Store.mode==="cloud" ? "Progression sauvegardée" : "Sauvegarde sur cet appareil"; }
+function seedVocab(){
+  const now = Date.now();
+  STARTER.forEach((a,i)=>S.vocab.push({id:"s"+i,th:a[0],ph:a[1],fr:a[2],tag:a[3],box:0,due:today0()+Math.floor(i/6)*DAY,added:now-86400000*30,starter:true}));
+  S.seeded = true;
+}
+
+/* ================= UTILS ================= */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAY = 86400000;
+const today0 = ()=>{const d=new Date(); d.setHours(0,0,0,0); return d.getTime();};
+const dkey = t=>{const d=new Date(t); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
+const shuffle = a=>{a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2000); }
+function letterName(c){ return c.c==="อ" ? "ออ "+c.name : c.c+"อ "+c.name; }
+
+/* ================= SPEECH: écoute ================= */
+let thVoice=null;
+function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); thVoice = vs.find(v=>/^th(-|_|$)/i.test(v.lang))||null; }catch(e){} }
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let curU=null;
+function say(text, rate){
+  if(!("speechSynthesis" in window)){ toast("La synthèse vocale n'est pas disponible ici"); return; }
+  const go=()=>{
+    try{
+      const u = new SpeechSynthesisUtterance(String(text).replace(/…/g," "));
+      u.lang="th-TH"; if(!thVoice) pickVoice(); if(thVoice) u.voice=thVoice; u.rate = rate||0.8;
+      u.onerror = e=>{ if(e.error!=="interrupted"&&e.error!=="canceled") toast("Lecture impossible ("+e.error+")"); };
+      curU=u; speechSynthesis.speak(u);
+      try{ speechSynthesis.resume(); }catch(e){}
+    }catch(e){ toast("Lecture impossible"); }
+  };
+  try{
+    if(speechSynthesis.speaking||speechSynthesis.pending){ speechSynthesis.cancel(); setTimeout(go,180); } else go();
+  }catch(e){ go(); }
+  if(!thVoice) setTimeout(()=>{ pickVoice(); if(!thVoice && !speechSynthesis.speaking) toast("Ajoute une voix thaïe : Réglages › Accessibilité › Contenu énoncé › Voix"); },900);
+}
+
+/* ================= SPEECH: validation ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const norm = s=>String(s||"").replace(/[\s​.,!?…]/g,"").replace(/ครับ|ค่ะ|คะ/g,"");
+function recognize(){
+  return new Promise((res,rej)=>{
+    if(!SR) return rej(new Error("unsupported"));
+    let r; try{ r = new SR(); }catch(e){ return rej(new Error("unsupported")); }
+    r.lang="th-TH"; r.interimResults=false; r.maxAlternatives=5; r.continuous=false;
+    let got=false;
+    r.onresult = e=>{ got=true; const alts=[]; for(const a of e.results[0]) alts.push(a.transcript); res(alts); };
+    r.onerror = e=>rej(new Error(e.error||"error"));
+    r.onend = ()=>{ if(!got) rej(new Error("no-speech")); };
+    try{ r.start(); }catch(e){ rej(e); }
+    setTimeout(()=>{ try{r.stop();}catch(e){} },6000);
+  });
+}
+function micHelp(err){
+  const m = err && err.message;
+  if(m==="unsupported") return "La reconnaissance vocale n'est pas disponible dans cette vue. Elle fonctionne dans Safari, sur la version de l'app hébergée hors de Claude.";
+  if(m==="not-allowed"||m==="service-not-allowed"||m==="audio-capture") return "Le micro est bloqué ici. Dans Claude, la page n'a pas accès au micro. Utilise la version Safari de l'app pour cet exercice.";
+  if(m==="no-speech") return "Je n'ai rien entendu. Appuie, puis parle tout de suite après le signal.";
+  return "La reconnaissance a échoué ("+esc(m)+"). Réessaie.";
+}
+async function checkSay(target, outEl, btn){
+  outEl.hidden=false; outEl.className="result"; outEl.textContent="Je t'écoute… parle maintenant";
+  if(btn) btn.disabled=true;
+  try{
+    const alts = await recognize();
+    const t = norm(target.replace(/…/g,""));
+    const hit = alts.some(a=>norm(a)===t || (t.length>2 && norm(a).includes(t)));
+    outEl.className = "result "+(hit?"ok":"ko");
+    outEl.innerHTML = hit ? "Compris ! L'iPhone a bien entendu <b class='th'>"+esc(alts[0])+"</b>."
+      : "L'iPhone a entendu <b class='th'>"+esc(alts[0]||"…")+"</b> au lieu de <b class='th'>"+esc(target)+"</b>. Écoute le modèle et vérifie le ton.";
+    logActivity();
+    return hit;
+  }catch(e){ outEl.className="result ko"; outEl.textContent=micHelp(e); return null; }
+  finally{ if(btn) btn.disabled=false; }
+}
+
+/* ================= PITCH ================= */
+async function recordPitch(seconds){
+  const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const AC = window.AudioContext||window.webkitAudioContext; const ctx = new AC();
+  const src = ctx.createMediaStreamSource(stream); const an = ctx.createAnalyser(); an.fftSize=2048; src.connect(an);
+  const buf = new Float32Array(an.fftSize); const pts=[]; const t0=performance.now();
+  await new Promise(done=>{
+    const tick=()=>{
+      const el=(performance.now()-t0)/1000; if(el>seconds) return done();
+      an.getFloatTimeDomainData(buf); const f=autoCorr(buf,ctx.sampleRate); pts.push([el,f]);
+      requestAnimationFrame(tick);
+    }; tick();
+  });
+  stream.getTracks().forEach(t=>t.stop()); ctx.close();
+  return pts;
+}
+function autoCorr(b,sr){
+  let rms=0; for(const x of b) rms+=x*x; rms=Math.sqrt(rms/b.length); if(rms<0.015) return null;
+  const minL=Math.floor(sr/450), maxL=Math.floor(sr/70); let best=-1,bl=-1;
+  for(let l=minL;l<=maxL;l++){ let s=0; for(let i=0;i<b.length-l;i++) s+=b[i]*b[i+l]; if(s>best){best=s;bl=l;} }
+  return bl>0 ? sr/bl : null;
+}
+function pitchSVG(pts, tone){
+  const W=320,H=150,P=18;
+  const voiced = pts.filter(p=>p[1]);
+  let path="";
+  if(voiced.length>3){
+    const t0=voiced[0][0], t1=voiced[voiced.length-1][0];
+    const ls=voiced.map(p=>Math.log(p[1])); const lo=Math.min(...ls), hi=Math.max(...ls); const span=Math.max(hi-lo, Math.log(1.5));
+    const mid=(hi+lo)/2;
+    // lissage
+    const sm = ls.map((v,i)=>{const w=ls.slice(Math.max(0,i-2),i+3); return w.reduce((a,b)=>a+b,0)/w.length;});
+    path = voiced.map((p,i)=>{const x=P+(p[0]-t0)/Math.max(.01,t1-t0)*(W-2*P); const y=H/2-(sm[i]-mid)/span*(H-2*P)*.9; return (i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}).join(" ");
+  }
+  const ref = tone ? TONES[tone].curve.map((c,i)=>(i?"L":"M")+(P+c[0]*(W-2*P)).toFixed(1)+" "+(H-P-c[1]*(H-2*P)).toFixed(1)).join(" ") : "";
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Courbe de ta voix">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="var(--bg)"/>
+    ${ref?`<path d="${ref}" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>`:""}
+    ${path?`<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13">Pas assez de voix captée</text>`}
+    ${ref?`<text x="${P}" y="14" font-size="11">jaune : forme du ton ${TONES[tone].fr} · bleu : ta voix</text>`:""}
+  </svg>`;
+}
+async function doPitch(tone, out, btn){
+  out.hidden=false; out.innerHTML="<div class='result'>Enregistrement 2 secondes… dis le mot</div>"; if(btn) btn.disabled=true;
+  try{ const pts = await recordPitch(2); out.innerHTML = pitchSVG(pts,tone); logActivity(); }
+  catch(e){ out.innerHTML="<div class='result ko'>"+micHelp({message:"not-allowed"})+"</div>"; }
+  finally{ if(btn) btn.disabled=false; }
+}
+/* Panneau prononciation réutilisable */
+function pronoPanel(target, tone){
+  const id = "p"+Math.random().toString(36).slice(2,8);
+  setTimeout(()=>{
+    const root=document.getElementById(id); if(!root) return;
+    $(".b-listen",root).onclick=()=>say(target);
+    $(".b-slow",root).onclick=()=>say(target,0.5);
+    $(".b-check",root).onclick=e=>checkSay(target,$(".out1",root),e.currentTarget);
+    $(".b-pitch",root).onclick=e=>doPitch(tone,$(".out2",root),e.currentTarget);
+  });
+  return `<div id="${id}" class="stack">
+    <div class="row"><button class="b-listen primary">▶ Écouter</button><button class="b-slow">Lentement</button></div>
+    <div class="row"><button class="b-check">🎙 Je le dis, vérifie</button><button class="b-pitch">〰 Courbe de ma voix</button></div>
+    <div class="out1" hidden></div><div class="out2" hidden></div></div>`;
+}
+
+/* ================= ACTIVITÉ / PROGRAMME ================= */
+function logActivity(){ const k=dkey(Date.now()); S.log[k]=(S.log[k]||0)+1; Store.save(); }
+function planPos(){
+  if(!S.start) return null;
+  const d = Math.floor((today0()-S.start)/DAY);
+  const w = Math.min(7, Math.floor(d/7)), day = d>=56 ? 6 : d%7;
+  return {d, w, day};
+}
+function streak(){
+  let n=0, t=today0(); if(!S.done[dkey(t)]) t-=DAY;
+  while(S.done[dkey(t)]){ n++; t-=DAY; }
+  return n;
+}
+function dueCards(){ const now=Date.now(); return S.vocab.filter(v=>(v.due||0)<=now); }
+const BOX = [0,1,2,4,7,15,30,60];
+
+/* ================= VUES ================= */
+let tab="home", alphaSeg="cons";
+function go(t){ tab=t; document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===t?"page":"false")); render(); window.scrollTo(0,0); }
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function render(){ const v=$("#view"); v.innerHTML = VIEWS[tab](); (BIND[tab]||(()=>{}))(v); }
+
+const VIEWS = {
+ home(){
+  const pos = planPos();
+  const due = dueCards().length;
+  const known = Object.values(S.letters).filter(x=>x>=2).length;
+  if(!pos) return `<div class="stack">
+    <div class="card"><span class="eyebrow">Bienvenue</span><h1>Lire le thaï en 8 semaines</h1>
+    <p class="muted">30 minutes par jour : 10 minutes d'écriture et de lecture, 10 minutes de vocabulaire, 10 minutes de prononciation. Le samedi, un bilan valide ta semaine.</p>
+    <button class="primary" id="b-start">Commencer aujourd'hui</button></div>
+    ${statsCard(due,known)}</div>`;
+  const W = PLAN[pos.w], todayTxt = W.days[pos.day], doneToday = !!S.done[dkey(Date.now())];
+  const isQuiz = pos.day===6;
+  return `<div class="stack">
+   <div class="card">
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">Semaine ${pos.w+1} · jour ${pos.day+1}</span>${doneToday?'<span class="pill ok">Journée validée</span>':'<span class="pill gold">À faire</span>'}</div>
+    <h1>${esc(todayTxt)}</h1><p class="muted">${esc(W.t)} : ${esc(W.goal)}</p>
+    <div>
+     <div class="block"><div class="min">10′</div><div><b>${isQuiz?"Bilan":"Écriture et lecture"}</b><p class="small muted">${isQuiz?"Quiz sur les lettres de la semaine. Vise 80 %.":(pos.w<3?"Trace chaque lettre du jour 5 fois, puis fais le quiz.":"Fais les exercices de tons, puis lis les mots à voix haute.")}</p><div class="row" style="margin-top:6px"><button id="b-go1">${isQuiz?"Lancer le bilan":pos.w<3?"Ouvrir l'alphabet":"Exercices de tons"}</button></div></div></div>
+     <div class="block"><div class="min">10′</div><div><b>Vocabulaire</b><p class="small muted">${due?due+" mot"+(due>1?"s":"")+" à réviser aujourd'hui.":"Rien à réviser : ajoute les mots entendus cette semaine."}</p><div class="row" style="margin-top:6px"><button id="b-go2">${due?"Réviser":"Ajouter un mot"}</button></div></div></div>
+     <div class="block"><div class="min">10′</div><div><b>Prononciation</b><p class="small muted">Écoute, répète, puis demande la vérification. Pour converser, ouvre l'app Claude en mode vocal.</p><div class="row" style="margin-top:6px"><button id="b-go3">Mots à prononcer</button></div></div></div>
+    </div>
+    <button class="${doneToday?"ghost":"primary"}" id="b-done">${doneToday?"Annuler la validation":"Valider ma journée"}</button>
+   </div>
+   ${statsCard(due,known)}
+  </div>`;
+ },
+ alpha(){
+  const segs=[["cons","Consonnes"],["vow","Voyelles"],["quiz","Quiz"]].map(([k,l])=>`<button data-seg="${k}" aria-pressed="${alphaSeg===k}">${l}</button>`).join("");
+  let body="";
+  if(alphaSeg==="cons"){
+    body = ["M","H","L"].map(k=>`<div class="stack"><div class="row" style="justify-content:space-between"><h2>Classe ${CLS[k].fr}</h2><span class="pill ${CLS[k].k}">${CONS.filter(c=>c.cls===k).length} lettres</span></div>
+      <div class="grid-letters">${CONS.map((c,i)=>c.cls!==k?"":`<button class="lt ${(S.letters[c.c]||0)>=2?"known":""} ${c.obs?"obs":""}" data-i="${i}" aria-label="${esc(c.c+" "+c.ph)}"><span class="c">${c.c}</span><span class="n">${esc(c.ph.split(" ")[0])}</span></button>`).join("")}</div></div>`).join("");
+    body = `<p class="small muted">Touche une lettre pour l'écouter, la tracer et la prononcer. Un point vert = lettre maîtrisée au quiz. Les lettres pâles sont obsolètes.</p>`+body;
+  } else if(alphaSeg==="vow"){
+    body = `<p class="small muted">อ sert de support pour montrer où la voyelle se place autour de la consonne.</p><div class="card"><div class="table-wrap"><table><thead><tr><th>Forme</th><th>Son</th><th>Exemple</th><th></th></tr></thead><tbody>
+      ${VOWELS.map((v,i)=>`<tr><td class="th" style="font-size:1.5rem">${v.f}</td><td><b>${v.s}</b><br><span class="small muted">${v.len}</span></td><td><span class="th" style="font-size:1.2rem">${v.ex}</span><br><span class="small muted">${esc(v.ph)} · ${esc(v.fr)}</span></td><td><button class="ghost" data-say="${esc(v.ex)}" aria-label="Écouter">▶</button></td></tr>`).join("")}
+      </tbody></table></div></div>`;
+  } else {
+    body = `<div class="card" id="quiz"></div>`;
+  }
+  return `<div class="stack"><h1>Alphabet</h1><div class="seg">${segs}</div>${body}</div>`;
+ },
+ tones(){
+  const st=S.toneStats;
+  return `<div class="stack"><h1>Les tons</h1>
+   <div class="card"><h2>Les 5 tons</h2>
+    ${Object.entries(TONES).map(([k,t])=>`<div class="row" style="flex-wrap:nowrap;align-items:center"><svg viewBox="0 0 60 36" width="60" height="36" aria-hidden="true"><path d="${t.curve.map((c,i)=>(i?"L":"M")+(4+c[0]*52)+" "+(32-c[1]*28)).join(" ")}" fill="none" stroke="var(--gold)" stroke-width="4" stroke-linecap="round"/></svg><div style="min-width:0"><b>${t.fr}</b> <span class="small muted">${t.d}</span></div></div>`).join("")}
+   </div>
+   <div class="card"><h2>La règle en un tableau</h2>
+    <p class="small muted">Une syllabe est <b>vivante</b> si elle finit par une voyelle longue ou par m, n, ng, y, w. Elle est <b>morte</b> si elle finit par une voyelle courte ou par k, t, p.</p>
+    <div class="table-wrap"><table><thead><tr><th>Classe</th><th>Vivante</th><th>Morte</th><th>่</th><th>้</th><th>๊</th><th>๋</th></tr></thead><tbody>
+     <tr><td><span class="pill mid">Moyenne</span></td><td>moyen</td><td>bas</td><td>bas</td><td>desc.</td><td>haut</td><td>mont.</td></tr>
+     <tr><td><span class="pill high">Haute</span></td><td>montant</td><td>bas</td><td>bas</td><td>desc.</td><td>–</td><td>–</td></tr>
+     <tr><td><span class="pill low">Basse</span></td><td>moyen</td><td>haut (courte)<br>desc. (longue)</td><td>desc.</td><td>haut</td><td>–</td><td>–</td></tr>
+    </tbody></table></div>
+    <p class="small muted">Astuce : un <span class="th">ห</span> muet devant ง ญ น ม ย ร ล ว les rend hautes (<span class="th">หมา</span>, <span class="th">หนู</span>). Un <span class="th">อ</span> muet devant ย les rend moyennes, dans 4 mots : <span class="th">อย่า อยู่ อย่าง อยาก</span>.</p>
+   </div>
+   <div class="card" id="tq"></div>
+   <p class="small muted">Score aux exercices de tons : ${st.n?Math.round(st.ok/st.n*100)+" % sur "+st.n+" essais":"pas encore d'essai"}.</p>
+  </div>`;
+ },
+ vocab(){
+  const due=dueCards().length;
+  const week = S.vocab.filter(v=>!v.starter && v.added>Date.now()-7*DAY);
+  const tags=[...new Set(S.vocab.map(v=>v.tag||"Mes mots"))];
+  return `<div class="stack"><h1>Vocabulaire</h1>
+   <div class="card"><div class="row" style="justify-content:space-between"><div><b>${due} à réviser</b><p class="small muted">Chaque mot revient après 1, 2, 4, 7, 15 puis 30 jours si tu le connais.</p></div><button class="primary" id="b-rev" ${due?"":"disabled"}>Réviser</button></div></div>
+   <div class="card"><h2>Ajouter un mot entendu</h2>
+    <label for="f-th">En thaï (optionnel si tu ne sais pas l'écrire)<input id="f-th" class="th" lang="th" autocomplete="off"></label>
+    <label for="f-ph">Prononciation, comme tu l'entends<input id="f-ph" autocomplete="off" placeholder="ex. aroi"></label>
+    <label for="f-fr">En français<input id="f-fr" autocomplete="off" placeholder="ex. délicieux"></label>
+    <button class="primary" id="b-add">Ajouter au carnet</button>
+    <p class="small muted">Astuce : demande à ta femme de l'écrire en thaï sur ton téléphone.</p>
+   </div>
+   <div class="card"><h2>Mots de la semaine</h2>${week.length?week.map(vItem).join(""):'<p class="small muted">Les mots que tu ajoutes cette semaine apparaîtront ici, pour ta révision du dimanche.</p>'}
+    ${week.length?'<button id="b-week">Réviser les mots de la semaine</button>':""}</div>
+   ${tags.map(t=>`<div class="card"><h2>${esc(t)}</h2>${S.vocab.filter(v=>(v.tag||"Mes mots")===t).map(vItem).join("")}</div>`).join("")}
+  </div>`;
+ },
+ plan(){
+  const pos=planPos();
+  return `<div class="stack"><h1>Programme de 8 semaines</h1>
+   <p class="muted">Chaque semaine : 6 jours de travail et un bilan. Les carrés verts sont les journées validées.</p>
+   <div class="card">${PLAN.map((w,i)=>`<div class="week"><div class="wk">S${i+1}</div><div style="min-width:0"><b>${esc(w.t)}</b><p class="small muted">${esc(w.goal)}</p>
+    <div class="dots" style="margin-top:6px">${w.days.map((d,j)=>{ if(!S.start) return "<i></i>"; const t=S.start+(i*7+j)*DAY; return `<i class="${S.done[dkey(t)]?"done":""} ${pos&&pos.w===i&&pos.day===j?"today":""}" title="${esc(d)}"></i>`;}).join("")}</div></div></div>`).join("")}</div>
+   <div class="card"><h2>Rappel quotidien sur iPhone</h2>
+    <p class="small">Dans l'app <b>Rappels</b> : nouveau rappel « Leçon de thaï », touche ⓘ, active <b>Date</b> et <b>Heure</b>, choisis <b>Répéter › Tous les jours</b>, et colle le lien de cette app dans <b>URL</b>. La notification t'amène directement ici.</p>
+   </div>
+   <div class="card"><h2>Mes données</h2><p class="small muted">${Store.mode==="cloud"?"Ta progression est sauvegardée sur ton compte Claude.":"Ta progression est sauvegardée sur cet appareil uniquement."}</p>
+    <div class="row"><button id="b-restart" class="ghost">Redémarrer le programme aujourd'hui</button></div><p class="small muted" id="restart-msg" hidden></p></div>
+  </div>`;
+ }
+};
+function statsCard(due,known){
+  return `<div class="card"><div class="row" style="justify-content:space-between"><span class="eyebrow">Ta progression</span><span class="pill gold">${streak()} jour${streak()>1?"s":""} d'affilée</span></div>
+   <div class="row" style="justify-content:space-between"><span>Consonnes maîtrisées</span><b style="font-variant-numeric:tabular-nums">${known} / 42</b></div><div class="progress"><i style="width:${Math.min(100,known/42*100)}%"></i></div>
+   <div class="row" style="justify-content:space-between"><span>Mots dans le carnet</span><b style="font-variant-numeric:tabular-nums">${S.vocab.length}</b></div>
+   <div class="row" style="justify-content:space-between"><span>À réviser aujourd'hui</span><b style="font-variant-numeric:tabular-nums">${due}</b></div></div>`;
+}
+function vItem(v){
+  return `<div class="vocab-item"><div style="min-width:0"><div class="w">${esc(v.th||v.ph)}</div><div class="small muted">${esc(v.ph)} · ${esc(v.fr)}</div></div>
+   <div class="row" style="flex-wrap:nowrap">${v.th?`<button class="ghost" data-say="${esc(v.th)}" aria-label="Écouter">▶</button>`:""}<button class="ghost" data-word="${esc(v.id)}" aria-label="Prononcer">🎙</button></div></div>`;
+}
+
+const BIND = {
+ home(v){
+  const s=$("#b-start",v); if(s) s.onclick=()=>{ S.start=today0(); Store.save(); render(); toast("C'est parti !"); };
+  const pos=planPos(); if(!pos) return;
+  $("#b-go1",v).onclick=()=>{ if(pos.day===6||pos.w<3){ alphaSeg = pos.day===6?"quiz":"cons"; go("alpha"); } else go("tones"); };
+  $("#b-go2",v).onclick=()=>{ if(dueCards().length) review(dueCards()); else { go("vocab"); setTimeout(()=>$("#f-th")&&$("#f-th").focus(),50);} };
+  $("#b-go3",v).onclick=()=>pronoList(pos);
+  $("#b-done",v).onclick=()=>{ const k=dkey(Date.now()); if(S.done[k]) delete S.done[k]; else S.done[k]=true; Store.save(); render(); if(S.done[k]) toast("Journée validée ✓"); };
+ },
+ alpha(v){
+  v.querySelectorAll("[data-seg]").forEach(b=>b.onclick=()=>{ alphaSeg=b.dataset.seg; render(); });
+  v.querySelectorAll(".lt").forEach(b=>b.onclick=()=>letterSheet(+b.dataset.i));
+  bindSay(v);
+  if(alphaSeg==="quiz") letterQuiz($("#quiz",v));
+ },
+ tones(v){ toneQuiz($("#tq",v)); },
+ vocab(v){
+  $("#b-rev",v).onclick=()=>review(dueCards());
+  const w=$("#b-week",v); if(w) w.onclick=()=>review(S.vocab.filter(x=>!x.starter && x.added>Date.now()-7*DAY));
+  $("#b-add",v).onclick=()=>{
+    const th=$("#f-th").value.trim(), ph=$("#f-ph").value.trim(), fr=$("#f-fr").value.trim();
+    if(!(th||ph)||!fr){ toast("Indique le mot et sa traduction"); return; }
+    S.vocab.unshift({id:"u"+Date.now(),th,ph,fr,tag:"Mes mots",box:0,due:0,added:Date.now()});
+    Store.save(); render(); toast("Ajouté au carnet");
+  };
+  bindSay(v);
+ },
+ plan(v){
+  $("#b-restart",v).onclick=e=>{
+    const b=e.currentTarget, m=$("#restart-msg",v);
+    if(b.dataset.armed){ S.start=today0(); Store.save(); render(); toast("Programme redémarré"); return; }
+    b.dataset.armed="1"; b.textContent="Confirmer le redémarrage"; m.hidden=false; m.textContent="Tes mots et tes lettres restent. Seul le calendrier repart en semaine 1.";
+  };
+ }
+};
+function bindSay(v){
+  v.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say));
+  v.querySelectorAll("[data-word]").forEach(b=>b.onclick=()=>{ const w=S.vocab.find(x=>x.id===b.dataset.word); if(w) wordSheet(w); });
+}
+
+/* ================= FEUILLES ================= */
+function openSheet(html, after){
+  const r=$("#sheet-root"); r.innerHTML=`<div class="sheet" id="sh"><div class="panel" role="dialog" aria-modal="true">${html}<button class="ghost" id="sh-close">Fermer</button></div></div>`;
+  const close=()=>{ r.innerHTML=""; try{speechSynthesis.cancel();}catch(e){} render(); };
+  $("#sh-close").onclick=close; $("#sh").onclick=e=>{ if(e.target.id==="sh") close(); };
+  if(after) after($("#sh .panel"), close);
+}
+function letterSheet(i){
+  const c=CONS[i];
+  openSheet(`<div class="row" style="justify-content:space-between"><span class="pill ${CLS[c.cls].k}">Classe ${CLS[c.cls].fr}</span>${c.obs?'<span class="pill">obsolète</span>':""}</div>
+   <div class="big">${c.c}</div>
+   <div style="text-align:center"><div class="th" style="font-size:1.4rem">${c.c==="อ"?"ออ":c.c+"อ"} ${c.name}</div><div class="muted">${esc(c.ph)} · « ${esc(c.fr)} »</div>
+   <div class="small muted">Son en début de syllabe : <b>${esc(c.ini)}</b> · en finale : <b>${esc(c.fin)}</b></div></div>
+   ${pronoPanel(letterName(c), null)}
+   <button class="primary" id="b-trace" style="width:100%">✍ Tracer la lettre en grand</button>`, p=>{ $("#b-trace",p).onclick=()=>openTracer(c); });
+}
+function wordSheet(w){
+  openSheet(`<div class="flash"><div class="w">${esc(w.th||w.ph)}</div><div class="muted">${esc(w.ph)} · ${esc(w.fr)}</div></div>
+   ${w.th?pronoPanel(w.th,null):'<p class="notice">Ajoute l\'écriture thaïe de ce mot pour pouvoir l\'écouter et le vérifier.</p>'}
+   <button class="ghost" id="w-del">Supprimer ce mot</button>`, (p,close)=>{
+    $("#w-del",p).onclick=e=>{ const b=e.currentTarget; if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Confirmer la suppression"; b.classList.add("bad"); return; }
+      S.vocab=S.vocab.filter(x=>x.id!==w.id); Store.save(); close(); toast("Mot supprimé"); };
+  });
+}
+function pronoList(pos){
+  let items;
+  const W=PLAN[pos.w];
+  if(pos.w<3){ items = CONS.filter(c=>c.cls===W.letters && !c.obs).slice(0,12).map(c=>({th:letterName(c),label:c.c,sub:c.ph})); }
+  else if(pos.w<5){ items = shuffle(TONE_EX).slice(0,8).map(t=>({th:t.w,label:t.w,sub:t.ph+" · "+t.fr,tone:t.tone})); }
+  else { items = S.vocab.filter(v=>v.th && (!W.deck||v.tag===W.deck)).slice(0,10).map(v=>({th:v.th,label:v.th,sub:v.ph+" · "+v.fr})); }
+  openSheet(`<h2>À prononcer aujourd'hui</h2><p class="small muted">Écoute le modèle, répète 3 fois, puis demande la vérification.</p>
+   ${items.map((it,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="th" style="font-size:1.8rem">${esc(it.label)}</span><span class="small muted">${esc(it.sub)}</span></div>${pronoPanel(it.th,it.tone||null)}</div>`).join("")}`);
+}
+
+/* ================= TRACÉ ================= */
+function openTracer(c){
+  const ov=document.createElement("div"); ov.className="tracer";
+  ov.innerHTML=`<div class="tr-top"><div><span class="th" style="font-size:1.3rem">${c.c==="อ"?"ออ":c.c+"อ"} ${c.name}</span> <span class="small muted">${esc(c.ph)}</span></div><button class="ghost" id="t-x">Fermer</button></div>
+    <p class="small muted tr-tip">Commence par la petite boucle, puis suis le modèle gris.</p>
+    <div class="tr-area" id="tw"><canvas id="cg"></canvas><canvas id="cu"></canvas></div>
+    <div id="t-out" class="result" hidden></div>
+    <div class="tr-bar"><button id="t-say">▶</button><button id="t-clear">Effacer</button><button id="t-guide">Sans modèle</button><button id="t-score" class="primary">Évaluer</button></div>`;
+  document.body.appendChild(ov); document.documentElement.style.overflow="hidden";
+  const wrap=$("#tw",ov), cg=$("#cg",ov), cu=$("#cu",ov), ch=c.c;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  let W=0,H=0, guide=true, strokes=[], cur=null;
+  const FONT='"Noto Sans Thai Looped", Thonburi, sans-serif';
+  function geo(g,w,h){ // taille et position du glyphe, mesurées pour le centrer vraiment
+    let fs=Math.min(w,h)*.8; g.font=`${fs}px ${FONT}`;
+    let m=g.measureText(ch), gw=m.actualBoundingBoxLeft+m.actualBoundingBoxRight, gh=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+    if(gw>0&&gh>0){ const k=Math.min(w*.8/gw, h*.75/gh); fs*=k; g.font=`${fs}px ${FONT}`; m=g.measureText(ch); gw=m.actualBoundingBoxLeft+m.actualBoundingBoxRight; gh=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent; }
+    const x=(w-gw)/2+m.actualBoundingBoxLeft, y=(h-gh)/2+m.actualBoundingBoxAscent;
+    return {fs,x,y};
+  }
+  function setup(){
+    W=wrap.clientWidth; H=wrap.clientHeight; if(!W||!H) return;
+    [cg,cu].forEach(cv=>{cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);});
+    drawGuide(); drawUser();
+  }
+  function drawGuide(){
+    const g=cg.getContext("2d"); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cg.width,cg.height); if(!guide) return;
+    g.scale(dpr,dpr); g.textAlign="left"; g.textBaseline="alphabetic";
+    const q=geo(g,W,H); g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--line").trim()||"#ddd"; g.fillText(ch,q.x,q.y);
+  }
+  function drawUser(){
+    const u=cu.getContext("2d"); u.setTransform(dpr,0,0,dpr,0,0); u.clearRect(0,0,W,H);
+    u.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#33f";
+    u.lineWidth=Math.min(W,H)*.03; u.lineCap="round"; u.lineJoin="round";
+    strokes.forEach(st=>{ u.beginPath(); st.forEach((pt,i)=>i?u.lineTo(pt[0],pt[1]):u.moveTo(pt[0],pt[1])); if(st.length===1) u.lineTo(st[0][0]+.1,st[0][1]); u.stroke(); });
+  }
+  const xy=e=>{const r=cu.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];};
+  cu.addEventListener("pointerdown",e=>{ try{cu.setPointerCapture(e.pointerId);}catch(_){} cur=[xy(e)]; strokes.push(cur); drawUser(); e.preventDefault(); });
+  cu.addEventListener("pointermove",e=>{ if(!cur) return; cur.push(xy(e)); drawUser(); e.preventDefault(); });
+  const end=()=>{ cur=null; }; cu.addEventListener("pointerup",end); cu.addEventListener("pointercancel",end);
+  const close=()=>{ ro&&ro.disconnect(); ov.remove(); document.documentElement.style.overflow=""; };
+  $("#t-x",ov).onclick=close;
+  $("#t-say",ov).onclick=()=>say(letterName(c));
+  $("#t-clear",ov).onclick=()=>{ strokes=[]; drawUser(); $("#t-out",ov).hidden=true; };
+  $("#t-guide",ov).onclick=e=>{ guide=!guide; e.currentTarget.textContent=guide?"Sans modèle":"Avec modèle"; drawGuide(); };
+  $("#t-score",ov).onclick=()=>{
+    const out=$("#t-out",ov); out.hidden=false;
+    if(!strokes.length){ out.className="result ko"; out.textContent="Trace d'abord la lettre."; return; }
+    const sc=160/Math.max(W,H), w=Math.round(W*sc), h=Math.round(H*sc);
+    const m=document.createElement("canvas"); m.width=w; m.height=h; const g=m.getContext("2d");
+    g.scale(sc,sc); const q=geo(g,W,H);
+    g.fillStyle="#000"; g.fillText(ch,q.x,q.y); const glyph=g.getImageData(0,0,w,h).data;
+    g.clearRect(0,0,W,H); g.lineWidth=q.fs*.09; g.strokeStyle="#000"; g.lineJoin="round"; g.lineCap="round"; g.fillText(ch,q.x,q.y); g.strokeText(ch,q.x,q.y); const tol=g.getImageData(0,0,w,h).data;
+    g.clearRect(0,0,W,H); g.lineWidth=q.fs*.07;
+    strokes.forEach(st=>{ g.beginPath(); st.forEach((pt,i)=>i?g.lineTo(pt[0],pt[1]):g.moveTo(pt[0],pt[1])); if(st.length===1) g.lineTo(st[0][0]+.1,st[0][1]); g.stroke(); });
+    const ink=g.getImageData(0,0,w,h).data;
+    let gl=0,cov=0,inkN=0,inside=0;
+    for(let i=3;i<ink.length;i+=4){ const G=glyph[i]>100, I=ink[i]>100; if(G){gl++; if(I) cov++;} if(I){inkN++; if(tol[i]>100) inside++;} }
+    const c1=gl?cov/gl:0, c2=inkN?inside/inkN:0, s2=Math.round(100*2*c1*c2/Math.max(.001,c1+c2));
+    out.className="result "+(s2>=60?"ok":"ko");
+    out.textContent = s2>=60 ? `Bien tracé : ${s2} / 100. Essaie maintenant sans le modèle.` : `${s2} / 100. Suis mieux le modèle, en commençant par la boucle.`;
+    logActivity();
+  };
+  let ro=null; if(window.ResizeObserver){ ro=new ResizeObserver(setup); ro.observe(wrap); }
+  setup(); if(document.fonts&&document.fonts.load) document.fonts.load(`40px ${FONT}`, ch).then(setup,setup);
+}
+
+/* ================= QUIZ LETTRES ================= */
+function letterQuiz(el){
+  const pos=planPos();
+  let pool = CONS.filter(c=>!c.obs);
+  if(pos && pos.w<3){ const allowed = PLAN.slice(0,pos.w+1).map(w=>w.letters); pool = pool.filter(c=>allowed.includes(c.cls)); }
+  const qs = shuffle(pool).slice(0,10); let i=0, ok=0;
+  function q(){
+    if(i>=qs.length){
+      const pct=Math.round(ok/qs.length*100);
+      el.innerHTML=`<span class="eyebrow">Résultat</span><h2>${ok} / ${qs.length} · ${pct} %</h2><p class="muted">${pct>=80?"Objectif atteint, tu peux valider ta journée.":"Revois les lettres ratées, puis recommence."}</p><button class="primary" id="qz-again">Recommencer</button>`;
+      $("#qz-again",el).onclick=()=>letterQuiz(el); logActivity(); return;
+    }
+    const c=qs[i], mode = i%2 ? "class":"sound";
+    const ph=S.showPh!==false, nm=x=>(x.c==="อ"?"ออ":x.c+"อ")+" "+x.name;
+    const opts = mode==="class" ? ["M","H","L"].map(k=>({k,l:"Classe "+CLS[k].fr})) : shuffle([c,...shuffle(pool.filter(x=>x.ph.split(" ")[0]!==c.ph.split(" ")[0])).slice(0,3)]).map(x=>({k:x.c,th:nm(x),l:x.ph}));
+    el.innerHTML=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Question ${i+1} / ${qs.length}</span><button class="ghost" id="qz-say" aria-label="Écouter">▶</button></div>
+      <label class="row" style="flex-direction:row;font-weight:500"><input type="checkbox" id="qz-ph" style="width:auto;min-height:0" ${ph?"checked":""}> Afficher la phonétique</label>
+      <div class="big">${c.c}</div>
+      ${mode==="class"?`<p style="text-align:center"><span class="th" style="font-size:1.3rem">${nm(c)}</span>${ph?`<br><span class="muted">${esc(c.ph)}</span>`:""}</p>`:""}
+      <p style="text-align:center" class="muted">${mode==="class"?"Quelle est sa classe ?":"Comment s'appelle-t-elle ?"}</p>
+      <div class="choices">${opts.map(o=>`<button data-k="${esc(o.k)}">${o.th?`<span class="th" style="font-size:1.15rem">${o.th}</span>${ph?`<br><span class="small" style="font-weight:500">${esc(o.l)}</span>`:""}`:esc(o.l)}</button>`).join("")}</div><div id="qz-next"></div>`;
+    $("#qz-ph",el).onchange=e=>{ S.showPh=e.target.checked; Store.save(); q(); };
+    $("#qz-say",el).onclick=()=>say(letterName(c));
+    el.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
+      const right = mode==="class" ? c.cls : c.c, good = b.dataset.k===right;
+      el.querySelectorAll(".choices button").forEach(x=>{ x.disabled=true; if(x.dataset.k===right) x.classList.add("right"); });
+      if(!good) b.classList.add("wrong");
+      if(good){ ok++; S.letters[c.c]=(S.letters[c.c]||0)+1; } else S.letters[c.c]=0;
+      Store.save(); say(letterName(c));
+      $("#qz-next",el).innerHTML=`<button class="primary" style="width:100%">Suivant</button>`; $("#qz-next button",el).onclick=()=>{i++;q();};
+    });
+  }
+  q();
+}
+
+/* ================= QUIZ TONS ================= */
+function toneQuiz(el){
+  const t = TONE_EX[Math.floor(Math.random()*TONE_EX.length)];
+  el.innerHTML=`<span class="eyebrow">Exercice</span><h2>Quel est le ton de ce mot ?</h2>
+   <div class="flash" style="min-height:120px"><div class="w">${t.w}</div><div class="small muted">« ${esc(t.fr)} »</div></div>
+   <div class="choices">${Object.entries(TONES).map(([k,v])=>`<button data-k="${k}">${v.fr}</button>`).join("")}</div>
+   <div id="tq-out"></div>`;
+  el.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
+    const good=b.dataset.k===t.tone;
+    el.querySelectorAll(".choices button").forEach(x=>{x.disabled=true; if(x.dataset.k===t.tone) x.classList.add("right");});
+    if(!good) b.classList.add("wrong");
+    S.toneStats.n++; if(good) S.toneStats.ok++; Store.save(); say(t.w);
+    $("#tq-out",el).innerHTML=`<div class="result ${good?"ok":"ko"}"><b>${esc(t.ph)}</b> · ${esc(t.why)}</div>${pronoPanel(t.w,t.tone)}<button class="primary" id="tq-next" style="width:100%">Mot suivant</button>`;
+    $("#tq-next",el).onclick=()=>toneQuiz(el);
+  });
+}
+
+/* ================= RÉVISION VOCAB ================= */
+function review(cards){
+  const queue = shuffle(cards).slice(0,25); if(!queue.length) return;
+  let i=0, ok=0;
+  openSheet(`<div id="rv"></div>`, (p,close)=>{
+    const el=$("#rv",p);
+    function show(){
+      if(i>=queue.length){ el.innerHTML=`<h2>Révision terminée</h2><p class="muted">${ok} mot${ok>1?"s":""} su${ok>1?"s":""} sur ${queue.length}. Les mots ratés reviendront demain.</p>`; logActivity(); return; }
+      const w=queue[i], dir = (w.th && i%2) ? "th" : "fr";
+      el.innerHTML=`<span class="eyebrow">${i+1} / ${queue.length} · ${dir==="fr"?"Dis-le en thaï":"Que veut dire ce mot ?"}</span>
+       <div class="flash"><div class="${dir==="fr"?"":"w"}" style="${dir==="fr"?"font-size:1.6rem;font-weight:600":""}">${esc(dir==="fr"?w.fr:w.th)}</div>${dir==="th"&&S.showPh!==false?`<div class="muted">${esc(w.ph)}</div>`:""}<div id="rv-ans" hidden><div class="w" style="font-size:2rem">${esc(dir==="fr"?(w.th||w.ph):w.fr)}</div><div class="muted">${esc(w.ph)}</div></div></div>
+       <button class="primary" id="rv-show" style="width:100%">Voir la réponse</button>
+       <div id="rv-grade" hidden class="stack">${w.th?`<div class="row"><button id="rv-say">▶ Écouter</button></div>`:""}<div class="choices"><button class="bad" id="rv-ko">Pas su</button><button class="good" id="rv-ok">Je savais</button></div></div>`;
+      $("#rv-show",el).onclick=()=>{ $("#rv-ans",el).hidden=false; $("#rv-show",el).hidden=true; $("#rv-grade",el).hidden=false; if(w.th) say(w.th); };
+      const sb=$("#rv-say",el); if(sb) sb.onclick=()=>say(w.th);
+      $("#rv-ok",el).onclick=()=>grade(w,true); $("#rv-ko",el).onclick=()=>grade(w,false);
+    }
+    function grade(w,good){
+      const v=S.vocab.find(x=>x.id===w.id);
+      if(v){ v.box = good ? Math.min(BOX.length-1,(v.box||0)+1) : 1; v.due = today0()+BOX[v.box]*DAY; if(!good) v.due=today0()+DAY; }
+      if(good) ok++; Store.save(); i++; show();
+    }
+    show();
+  });
+}
+
+/* ================= BOOT ================= */
+document.querySelectorAll("#tabs button")[0].setAttribute("aria-current","page");
+render();
+Store.init().then(render);
+</script>
+
+</body></html>
