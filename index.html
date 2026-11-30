@@ -290,6 +290,7 @@ let curU=null, onlineTTS=true, sayTok=0;
 const AUD = new Audio(); AUD.preload="auto";
 function stopAudio(){ try{AUD.pause();}catch(e){} try{speechSynthesis.cancel();}catch(e){} }
 function say(text, rate){
+  releaseMic();
   const t=String(text).replace(/…/g," ").trim(); const tok=++sayTok;
   if(onlineTTS){
     let fell=false; const fallback=()=>{ if(fell||tok!==sayTok) return; fell=true; onlineTTS=false; sayLocal(t,rate); };
@@ -321,24 +322,29 @@ function sayLocal(t, rate){
 /* ================= SPEECH: validation ================= */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const norm = s=>String(s||"").replace(/[\s​.,!?…]/g,"").replace(/ครับ|ค่ะ|คะ/g,"");
+let REC=null;
 function recognize(){
   return new Promise((res,rej)=>{
     if(!SR) return rej(new Error("unsupported"));
+    if(REC){ try{REC.onend=null; REC.onerror=null; REC.onresult=null; REC.abort();}catch(e){} REC=null; }
+    stopAudio(); releaseMic();
     let r; try{ r = new SR(); }catch(e){ return rej(new Error("unsupported")); }
+    REC=r;
     r.lang="th-TH"; r.interimResults=true; r.maxAlternatives=5; r.continuous=false;
     let done=false, last=[];
-    const finish=(alts)=>{ if(done) return; done=true; try{r.stop();}catch(e){} res(alts); };
+    const finish=(ok,val)=>{ if(done) return; done=true; clearTimeout(hard); try{r.stop();}catch(e){} if(REC===r) REC=null; ok?res(val):rej(val); };
     r.onresult = e=>{
       const alts=[]; for(let k=0;k<e.results.length;k++){ const R=e.results[k]; for(let a=0;a<R.length;a++) if(R[a].transcript) alts.push(R[a].transcript); }
       const joined=Array.from(e.results).map(R=>R[0].transcript).join("");
       last=[joined,...alts.filter(a=>a!==joined)];
-      if(e.results[e.results.length-1].isFinal) finish(last);
+      if(e.results[e.results.length-1].isFinal) finish(true,last);
     };
-    r.onerror = e=>{ if(done) return; if(e.error==="no-speech"&&last.length) return finish(last); done=true; rej(new Error(e.error||"error")); };
-    r.onend = ()=>{ if(done) return; if(last.length) finish(last); else { done=true; rej(new Error("no-speech")); } };
-    stopAudio();
-    try{ r.start(); }catch(e){ done=true; rej(e); }
-    setTimeout(()=>{ try{r.stop();}catch(e){} },7000);
+    r.onerror = e=>{ if(last.length) return finish(true,last); finish(false,new Error(e.error||"error")); };
+    r.onend = ()=>{ last.length ? finish(true,last) : finish(false,new Error("no-speech")); };
+    const soft=setTimeout(()=>{ try{r.stop();}catch(e){} },6500);
+    const hard=setTimeout(()=>{ clearTimeout(soft); try{r.abort();}catch(e){} last.length ? finish(true,last) : finish(false,new Error("no-speech")); },9000);
+    // petit délai : iOS a besoin de libérer le micro avant de relancer la dictée
+    setTimeout(()=>{ try{ r.start(); }catch(e){ finish(false,e); } },250);
   });
 }
 function micHelp(err){
@@ -346,9 +352,11 @@ function micHelp(err){
   if(m==="unsupported") return "La reconnaissance vocale n'est pas disponible dans cette vue. Elle fonctionne dans Safari, sur la version de l'app hébergée hors de Claude.";
   if(m==="not-allowed"||m==="service-not-allowed"||m==="audio-capture") return "Le micro est bloqué ici. Dans Claude, la page n'a pas accès au micro. Utilise la version Safari de l'app pour cet exercice.";
   if(m==="no-speech") return "Je n'ai rien entendu. Parle juste après avoir appuyé, près du micro. Si ça persiste, vérifie que la Dictée est activée (Réglages › Général › Clavier) et que le thaï y est ajouté.";
-  return "La reconnaissance a échoué ("+esc(m)+"). Réessaie.";
+  return "La reconnaissance a échoué ("+esc(m||err)+"). Réessaie.";
 }
+let busy=false;
 async function checkSay(target, outEl, btn){
+  if(busy) return; busy=true;
   outEl.hidden=false; outEl.className="result"; outEl.textContent="Je t'écoute… parle maintenant";
   if(btn) btn.disabled=true;
   try{
@@ -361,69 +369,124 @@ async function checkSay(target, outEl, btn){
     logActivity();
     return hit;
   }catch(e){ outEl.className="result ko"; outEl.textContent=micHelp(e); return null; }
-  finally{ if(btn) btn.disabled=false; }
+  finally{ if(btn) btn.disabled=false; busy=false; }
 }
 
-/* ================= PITCH ================= */
-async function recordPitch(seconds, ctx){
-  try{ await ctx.resume(); }catch(e){}
-  const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-  try{ await ctx.resume(); }catch(e){}
-  const src = ctx.createMediaStreamSource(stream); const an = ctx.createAnalyser(); an.fftSize=2048; src.connect(an);
-  const buf = new Float32Array(an.fftSize); const pts=[]; const t0=performance.now();
+/* ================= MICRO & HAUTEUR ================= */
+let ACX=null, MIC=null, AN=null;
+function audioCtx(){
+  if(!ACX){ const A=window.AudioContext||window.webkitAudioContext; ACX=new A(); }
+  try{ ACX.resume(); }catch(e){}
+  return ACX;
+}
+function releaseMic(){ if(MIC){ try{MIC.getTracks().forEach(t=>t.stop());}catch(e){} MIC=null; AN=null; } }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) releaseMic(); });
+async function getMic(force){
+  const ctx=audioCtx();
+  const live = MIC && MIC.getAudioTracks().some(t=>t.readyState==="live" && !t.muted);
+  if(force || !live){
+    releaseMic();
+    MIC = await navigator.mediaDevices.getUserMedia({audio:true});
+    AN = ctx.createAnalyser(); AN.fftSize=2048;
+    ctx.createMediaStreamSource(MIC).connect(AN);
+  }
+  if(ctx.state!=="running"){ try{ await ctx.resume(); }catch(e){} }
+  return {ctx, an:AN};
+}
+async function recordPitch(seconds){
+  let {ctx,an}=await getMic(false), retried=false;
+  const buf=new Float32Array(an.fftSize);
+  let pts=[], maxR=0, t0=performance.now();
   await new Promise(done=>{
-    const tick=()=>{
-      const el=(performance.now()-t0)/1000; if(el>seconds) return done();
-      an.getFloatTimeDomainData(buf); const f=autoCorr(buf,ctx.sampleRate); pts.push([el,f]);
+    const tick=async()=>{
+      const el=(performance.now()-t0)/1000;
+      if(el>.5 && maxR===0 && !retried){ // flux muet : on rouvre le micro une fois
+        retried=true; try{ ({ctx,an}=await getMic(true)); }catch(e){ return done(); }
+        pts=[]; t0=performance.now(); requestAnimationFrame(tick); return;
+      }
+      if(el>seconds) return done();
+      an.getFloatTimeDomainData(buf);
+      let r=0; for(const x of buf) r+=x*x; r=Math.sqrt(r/buf.length); if(r>maxR) maxR=r;
+      pts.push([el, r>0.004?autoCorr(buf,ctx.sampleRate):null, r]);
       requestAnimationFrame(tick);
     }; tick();
   });
-  stream.getTracks().forEach(t=>t.stop()); try{ctx.close();}catch(e){}
-  return pts;
+  return {pts, maxR, state:ctx.state};
 }
 function autoCorr(b,sr){
-  let rms=0; for(const x of b) rms+=x*x; rms=Math.sqrt(rms/b.length); if(rms<0.004) return null;
-  const minL=Math.floor(sr/450), maxL=Math.floor(sr/70); let best=-1,bl=-1;
+  const minL=Math.floor(sr/450), maxL=Math.floor(sr/70); let best=0,bl=-1, e0=0;
+  for(let i=0;i<b.length;i++) e0+=b[i]*b[i];
   for(let l=minL;l<=maxL;l++){ let s=0; for(let i=0;i<b.length-l;i++) s+=b[i]*b[i+l]; if(s>best){best=s;bl=l;} }
-  return bl>0 ? sr/bl : null;
+  if(bl<0 || best < e0*0.3) return null; // pas assez périodique : bruit
+  return sr/bl;
 }
-function pitchSVG(pts, tone){
-  const W=320,H=150,P=18;
-  const voiced = pts.filter(p=>p[1]);
-  let path="";
-  if(voiced.length>3){
-    const t0=voiced[0][0], t1=voiced[voiced.length-1][0];
-    const ls=voiced.map(p=>Math.log(p[1])); const lo=Math.min(...ls), hi=Math.max(...ls); const span=Math.max(hi-lo, Math.log(1.5));
-    const mid=(hi+lo)/2;
-    // lissage
-    const sm = ls.map((v,i)=>{const w=ls.slice(Math.max(0,i-2),i+3); return w.reduce((a,b)=>a+b,0)/w.length;});
-    path = voiced.map((p,i)=>{const x=P+(p[0]-t0)/Math.max(.01,t1-t0)*(W-2*P); const y=H/2-(sm[i]-mid)/span*(H-2*P)*.9; return (i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1);}).join(" ");
+/* Tons attendus, en demi-tons autour de la voix moyenne */
+const SHAPE = {
+  mid:[[0,.3],[1,-.4]], low:[[0,-1.5],[1,-3.5]], falling:[[0,1.5],[.35,3.5],[1,-3.5]],
+  high:[[0,1],[.4,1.6],[1,4]], rising:[[0,-1.5],[.45,-2.8],[1,4]]
+};
+function sylTones(ph){
+  return String(ph||"").replace(/…|\(.*?\)/g," ").split(/[\s-]+/).filter(Boolean).map(s=>{
+    const n=s.normalize("NFD");
+    const tone=/̌/.test(n)?"rising":/̂/.test(n)?"falling":/́/.test(n)?"high":/̀/.test(n)?"low":"mid";
+    return {s,tone};
+  });
+}
+function spline(P){ // Catmull-Rom -> Bézier
+  if(P.length<2) return "";
+  let d="M"+P[0][0].toFixed(1)+" "+P[0][1].toFixed(1);
+  for(let i=0;i<P.length-1;i++){
+    const p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6, p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6, p2[1]-(p3[1]-p1[1])/6];
+    d+=` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
-  const ref = tone ? TONES[tone].curve.map((c,i)=>(i?"L":"M")+(P+c[0]*(W-2*P)).toFixed(1)+" "+(H-P-c[1]*(H-2*P)).toFixed(1)).join(" ") : "";
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Courbe de ta voix">
-    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="var(--bg)"/>
-    ${ref?`<path d="${ref}" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>`:""}
-    ${path?`<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13">Pas assez de voix captée</text>`}
-    ${ref?`<text x="${P}" y="14" font-size="11">jaune : forme du ton ${TONES[tone].fr} · bleu : ta voix</text>`:""}
-  </svg>`;
+  return d;
 }
-async function doPitch(tone, out, btn){
-  out.hidden=false; out.innerHTML="<div class='result'>Enregistrement 2 secondes… dis le mot</div>"; if(btn) btn.disabled=true;
-  stopAudio();
-  let ctx=null; try{ const AC=window.AudioContext||window.webkitAudioContext; ctx=new AC(); ctx.resume(); }catch(e){}
-  try{ if(!ctx) throw new Error("noctx"); const pts = await recordPitch(2.5, ctx); out.innerHTML = pitchSVG(pts,tone); logActivity(); }
+function userCurve(pts){
+  let v=pts.filter(p=>p[1]); if(v.length<4) return null;
+  const fs=v.map(p=>p[1]).slice().sort((a,b)=>a-b), med=fs[Math.floor(fs.length/2)];
+  let st=v.map(p=>12*Math.log2(p[1]/med));
+  for(let i=1;i<st.length;i++){ while(st[i]-st[i-1]>7) st[i]-=12; while(st[i-1]-st[i]>7) st[i]+=12; } // sauts d'octave
+  st=st.map((_,i)=>{ const w=st.slice(Math.max(0,i-2),i+3).sort((a,b)=>a-b); return w[Math.floor(w.length/2)]; }); // médiane
+  st=st.map((_,i)=>{ const w=st.slice(Math.max(0,i-3),i+4); return w.reduce((a,b)=>a+b,0)/w.length; }); // moyenne
+  const t0=v[0][0], t1=v[v.length-1][0], span=Math.max(.05,t1-t0);
+  // découpe aux silences > 0,12 s
+  const segs=[[]];
+  v.forEach((p,i)=>{ if(i && p[0]-v[i-1][0]>.12) segs.push([]); segs[segs.length-1].push([(p[0]-t0)/span, Math.max(-7,Math.min(7,st[i]))]); });
+  return segs.filter(s=>s.length>2);
+}
+function pitchSVG(res, ph){
+  const W=340,H=180,L=46,R=10,T=14,B=28, iw=W-L-R, ih=H-T-B;
+  const X=x=>L+x*iw, Y=s=>T+ih/2 - s/7*(ih/2);
+  const syl=sylTones(ph), n=Math.max(1,syl.length), gap=n>1?.06:0, w=(1-gap*(n-1))/n;
+  const exp = syl.map((sy,i)=>{ const x0=i*(w+gap); return {sy, x0, d:spline(SHAPE[sy.tone].map(([x,s])=>[X(x0+x*w),Y(s)]))}; });
+  const user = userCurve(res.pts);
+  const grid=[-6,-3,0,3,6].map(s=>`<line x1="${L}" x2="${W-R}" y1="${Y(s)}" y2="${Y(s)}" stroke="var(--line)" stroke-width="${s?1:1.5}" ${s?'stroke-dasharray="3 4"':""}/>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Courbe attendue en vert, ta voix en bleu">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="var(--bg)"/>${grid}
+    <text x="6" y="${Y(5)+4}" font-size="10">aigu</text><text x="6" y="${Y(0)+4}" font-size="10">moyen</text><text x="6" y="${Y(-5)+4}" font-size="10">grave</text>
+    ${exp.map(e=>`<path d="${e.d}" fill="none" stroke="var(--good)" stroke-width="10" stroke-linecap="round" opacity=".35"/><text x="${X(e.x0+w/2)}" y="${H-10}" text-anchor="middle" font-size="11">${esc(e.sy.s)} · ${TONES[e.sy.tone].fr}</text>`).join("")}
+    ${user?user.map(s=>`<path d="${spline(s.map(([x,v])=>[X(x),Y(v)]))}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`).join(""):`<text x="${W/2}" y="${H/2-8}" text-anchor="middle" font-size="13">Pas assez de voix captée</text>`}
+  </svg>
+  <div class="row small"><span><i style="display:inline-block;width:14px;height:6px;border-radius:3px;background:var(--good);opacity:.6"></i> attendu</span><span><i style="display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--accent)"></i> ta voix</span>${user?"":`<span class="muted">niveau max ${(res.maxR*1000).toFixed(0)} · ${esc(res.state)}</span>`}</div>`;
+}
+async function doPitch(ph, out, btn){
+  if(busy) return; busy=true;
+  out.hidden=false; out.innerHTML="<div class='result'>Enregistrement… dis le mot maintenant</div>"; if(btn) btn.disabled=true;
+  stopAudio(); if(REC){ try{REC.abort();}catch(e){} REC=null; }
+  try{ audioCtx(); const res = await recordPitch(Math.min(4, 1.6+0.6*sylTones(ph).length)); out.innerHTML = pitchSVG(res,ph); logActivity(); }
   catch(e){ out.innerHTML="<div class='result ko'>"+(e&&e.name==="NotAllowedError"?micHelp({message:"not-allowed"}):"Micro indisponible ("+esc(e&&e.name||e)+").")+"</div>"; }
-  finally{ if(btn) btn.disabled=false; }
+  finally{ if(btn) btn.disabled=false; busy=false; }
 }
 /* Panneau prononciation réutilisable */
-function pronoPanel(target, tone){
+function pronoPanel(target, ph){
   const id = "p"+Math.random().toString(36).slice(2,8);
   setTimeout(()=>{
     const root=document.getElementById(id); if(!root) return;
-    $(".b-listen",root).onclick=()=>say(target);
-    $(".b-slow",root).onclick=()=>say(target,0.5);
+    $(".b-listen",root).onclick=()=>{ releaseMic(); say(target); };
+    $(".b-slow",root).onclick=()=>{ releaseMic(); say(target,0.5); };
     $(".b-check",root).onclick=e=>checkSay(target,$(".out1",root),e.currentTarget);
-    $(".b-pitch",root).onclick=e=>doPitch(tone,$(".out2",root),e.currentTarget);
+    $(".b-pitch",root).onclick=e=>doPitch(ph,$(".out2",root),e.currentTarget);
   });
   return `<div id="${id}" class="stack">
     <div class="row"><button class="b-listen primary">▶ Écouter</button><button class="b-slow">Lentement</button></div>
@@ -598,7 +661,7 @@ const BIND = {
     try{ const a=new Audio("https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q="+encodeURIComponent("สวัสดี")); await a.play(); w("Audio en ligne : OK (tu dois entendre « sawatdii »)"); }
     catch(e){ w("Audio en ligne : échec ("+(e&&e.name)+")"); }
     w("Test micro 2 s, parle…");
-    try{ const AC=window.AudioContext||window.webkitAudioContext; const ctx=new AC(); ctx.resume(); const pts=await recordPitch(2,ctx); const n=pts.filter(p=>p[1]).length; w("Micro : "+pts.length+" mesures, "+n+" avec voix · état "+ctx.state); }
+    try{ audioCtx(); const r=await recordPitch(2); const n=r.pts.filter(p=>p[1]).length; w("Micro : "+r.pts.length+" mesures, "+n+" avec voix · niveau max "+(r.maxR*1000).toFixed(0)+" · état "+r.state); }
     catch(e){ w("Micro : échec ("+(e&&e.name||e)+")"); }
   };
   $("#b-restart",v).onclick=e=>{
@@ -626,12 +689,12 @@ function letterSheet(i){
    <div class="big">${c.c}</div>
    <div style="text-align:center"><div class="th" style="font-size:1.4rem">${c.c==="อ"?"ออ":c.c+"อ"} ${c.name}</div><div class="muted">${esc(c.ph)} · « ${esc(c.fr)} »</div>
    <div class="small muted">Son en début de syllabe : <b>${esc(c.ini)}</b> · en finale : <b>${esc(c.fin)}</b></div></div>
-   ${pronoPanel(letterName(c), null)}
+   ${pronoPanel(letterName(c), c.ph)}
    <button class="primary" id="b-trace" style="width:100%">✍ Tracer la lettre en grand</button>`, p=>{ $("#b-trace",p).onclick=()=>openTracer(c); });
 }
 function wordSheet(w){
   openSheet(`<div class="flash"><div class="w">${esc(w.th||w.ph)}</div><div class="muted">${esc(w.ph)} · ${esc(w.fr)}</div></div>
-   ${w.th?pronoPanel(w.th,null):'<p class="notice">Ajoute l\'écriture thaïe de ce mot pour pouvoir l\'écouter et le vérifier.</p>'}
+   ${w.th?pronoPanel(w.th,w.ph):'<p class="notice">Ajoute l\'écriture thaïe de ce mot pour pouvoir l\'écouter et le vérifier.</p>'}
    <button class="ghost" id="w-del">Supprimer ce mot</button>`, (p,close)=>{
     $("#w-del",p).onclick=e=>{ const b=e.currentTarget; if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Confirmer la suppression"; b.classList.add("bad"); return; }
       S.vocab=S.vocab.filter(x=>x.id!==w.id); Store.save(); close(); toast("Mot supprimé"); };
@@ -640,11 +703,11 @@ function wordSheet(w){
 function pronoList(pos){
   let items;
   const W=PLAN[pos.w];
-  if(pos.w<3){ items = CONS.filter(c=>c.cls===W.letters && !c.obs).slice(0,12).map(c=>({th:letterName(c),label:c.c,sub:c.ph})); }
-  else if(pos.w<5){ items = shuffle(TONE_EX).slice(0,8).map(t=>({th:t.w,label:t.w,sub:t.ph+" · "+t.fr,tone:t.tone})); }
-  else { items = S.vocab.filter(v=>v.th && (!W.deck||v.tag===W.deck)).slice(0,10).map(v=>({th:v.th,label:v.th,sub:v.ph+" · "+v.fr})); }
+  if(pos.w<3){ items = CONS.filter(c=>c.cls===W.letters && !c.obs).slice(0,12).map(c=>({th:letterName(c),label:c.c,sub:c.ph,ph:c.ph})); }
+  else if(pos.w<5){ items = shuffle(TONE_EX).slice(0,8).map(t=>({th:t.w,label:t.w,sub:t.ph+" · "+t.fr,ph:t.ph})); }
+  else { items = S.vocab.filter(v=>v.th && (!W.deck||v.tag===W.deck)).slice(0,10).map(v=>({th:v.th,label:v.th,sub:v.ph+" · "+v.fr,ph:v.ph})); }
   openSheet(`<h2>À prononcer aujourd'hui</h2><p class="small muted">Écoute le modèle, répète 3 fois, puis demande la vérification.</p>
-   ${items.map((it,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="th" style="font-size:1.8rem">${esc(it.label)}</span><span class="small muted">${esc(it.sub)}</span></div>${pronoPanel(it.th,it.tone||null)}</div>`).join("")}`);
+   ${items.map((it,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="th" style="font-size:1.8rem">${esc(it.label)}</span><span class="small muted">${esc(it.sub)}</span></div>${pronoPanel(it.th,it.ph)}</div>`).join("")}`);
 }
 
 /* ================= TRACÉ ================= */
@@ -761,7 +824,7 @@ function toneQuiz(el){
     el.querySelectorAll(".choices button").forEach(x=>{x.disabled=true; if(x.dataset.k===t.tone) x.classList.add("right");});
     if(!good) b.classList.add("wrong");
     S.toneStats.n++; if(good) S.toneStats.ok++; Store.save(); say(t.w);
-    $("#tq-out",el).innerHTML=`<div class="result ${good?"ok":"ko"}"><b>${esc(t.ph)}</b> · ${esc(t.why)}</div>${pronoPanel(t.w,t.tone)}<button class="primary" id="tq-next" style="width:100%">Mot suivant</button>`;
+    $("#tq-out",el).innerHTML=`<div class="result ${good?"ok":"ko"}"><b>${esc(t.ph)}</b> · ${esc(t.why)}</div>${pronoPanel(t.w,t.ph)}<button class="primary" id="tq-next" style="width:100%">Mot suivant</button>`;
     $("#tq-next",el).onclick=()=>toneQuiz(el);
   });
 }
