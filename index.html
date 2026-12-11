@@ -216,7 +216,19 @@ const STARTER = [
  ["อิ่ม","ìm","rassasié","Nourriture"],["น้ำแข็ง","náam khǎeng","glaçons","Nourriture"],
  ["ขอ…หน่อย","khǒr … nòi","je voudrais… s'il te plaît","Phrases"],["เท่าไหร่","thâo-rài","combien ?","Phrases"],
  ["ไม่เป็นไร","mâi bpen rai","pas de souci","Phrases"],["ขอบคุณครับ","khòrp-khun khráp","merci (homme)","Phrases"],
- ["อร่อยมาก","à-ròi mâak","très bon","Phrases"],["เช็คบิลครับ","chék bin khráp","l'addition, s'il vous plaît","Phrases"]
+ ["อร่อยมาก","à-ròi mâak","très bon","Phrases"],["เช็คบิลครับ","chék bin khráp","l'addition, s'il vous plaît","Phrases"],
+ ["ข้าวผัดไก่","khâao phàt gài","riz sauté au poulet","Plats thaïs"],["ข้าวผัดกุ้ง","khâao phàt gûng","riz sauté aux crevettes","Plats thaïs"],
+ ["ผัดไทย","phàt thai","pad thaï (nouilles sautées)","Plats thaïs"],["ผัดกะเพราไก่","phàt gà-phrao gài","poulet sauté au basilic sacré","Plats thaïs"],
+ ["ไข่ดาว","khài daao","œuf au plat","Plats thaïs"],["ข้าวมันไก่","khâao man gài","riz au poulet (style Hainan)","Plats thaïs"],
+ ["ข้าวมันไก่ทอด","khâao man gài thôrt","riz au bouillon de poulet, poulet frit","Plats thaïs"],["ต้มยำกุ้ง","dtôm-yam gûng","soupe épicée aux crevettes","Plats thaïs"],
+ ["ต้มข่าไก่","dtôm khàa gài","soupe coco au galanga et poulet","Plats thaïs"],["ส้มตำไทย","sôm-dtam thai","salade de papaye à la thaïe","Plats thaïs"],
+ ["แกงเขียวหวาน","gaeng khǐao wǎan","curry vert","Plats thaïs"],["แกงแดง","gaeng daeng","curry rouge","Plats thaïs"],
+ ["แกงมัสมั่น","gaeng mát-sà-màn","curry massaman","Plats thaïs"],["ผัดซีอิ๊ว","phàt sii-íu","nouilles sautées sauce soja","Plats thaïs"],
+ ["ราดหน้า","râat nâa","nouilles larges en sauce épaisse","Plats thaïs"],["ข้าวซอย","khâao soi","nouilles au curry (Nord)","Plats thaïs"],
+ ["ลาบ","lâap","salade de viande hachée épicée","Plats thaïs"],["ไก่ย่าง","gài yâang","poulet grillé","Plats thaïs"],
+ ["หมูปิ้ง","mǔu bpîng","brochettes de porc grillé","Plats thaïs"],["ข้าวขาหมู","khâao khǎa mǔu","riz au jarret de porc","Plats thaïs"],
+ ["ไข่เจียว","khài jiao","omelette thaïe","Plats thaïs"],["ผัดผักบุ้ง","phàt phàk bûng","liseron d'eau sauté","Plats thaïs"],
+ ["ข้าวเหนียว","khâao nǐao","riz gluant","Plats thaïs"],["ข้าวเหนียวมะม่วง","khâao nǐao má-mûang","riz gluant à la mangue","Plats thaïs"]
 ];
 
 // Programme : 8 semaines, 6 jours + bilan du samedi (jour 7 = repos)
@@ -251,7 +263,7 @@ const Store = {
         }
       }catch(e){ console.warn("db", e); }
     }
-    if(!S.vocab.length && !S.seeded){ seedVocab(); }
+    if((!S.vocab.length && !S.seeded) || (S.seeded && (S.seedN||38) < STARTER.length)){ seedVocab(); this.save(); }
     setSync();
   },
   save(){
@@ -268,8 +280,9 @@ const Store = {
 function setSync(){ document.getElementById("sync").textContent = Store.mode==="cloud" ? "Progression sauvegardée" : "Sauvegarde sur cet appareil"; }
 function seedVocab(){
   const now = Date.now();
-  STARTER.forEach((a,i)=>S.vocab.push({id:"s"+i,th:a[0],ph:a[1],fr:a[2],tag:a[3],box:0,due:today0()+Math.floor(i/6)*DAY,added:now-86400000*30,starter:true}));
-  S.seeded = true;
+  const from = S.seeded ? (S.seedN||38) : 0; // 38 = taille de la liste avant l'ajout des plats
+  STARTER.forEach((a,i)=>{ if(i>=from) S.vocab.push({id:"s"+i,th:a[0],ph:a[1],fr:a[2],tag:a[3],box:0,due:today0()+Math.floor((i-from)/6)*DAY,added:now-86400000*30,starter:true}); });
+  S.seeded = true; S.seedN = STARTER.length;
 }
 
 /* ================= UTILS ================= */
